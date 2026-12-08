@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "AutoshopCtrl_MCP_v1_01": {
+      "command": "./bin/autoshop-mcp.exe",
+      "args": [],
+      "env": {}
+    }
+  }
+}

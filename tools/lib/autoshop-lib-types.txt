@@ -1,0 +1,133 @@
+# AutoShop library types that have no definition on disk:
+#   <type> <TAB> <member> <TAB> <member type> <TAB> <default value> <TAB> <comment>
+# extracted once from a UI export of the FB-instance table (see extract-lib-types.ps1)
+TRIG.R_TRIG	CLK	BOOL	OFF	
+TRIG.R_TRIG	Q	BOOL	OFF	
+TRIG.R_TRIG	M	BOOL	OFF	
+_sMCAXIS_INFO	bPowerState	BOOL	OFF	轴使能状态(只读，监控用)
+_sMCAXIS_INFO	bDebugState	BOOL	OFF	轴调试状态（只读，监控用）
+_sMCAXIS_INFO	fSetPosition	REAL	0.000000	设置位置(只读，监控用)
+_sMCAXIS_INFO	fSetVelocity	REAL	0.000000	设置速度(只读，监控用)
+_sMCAXIS_INFO	fSet_Acc_Dec	REAL	0.000000	设置加速度_减速度(只读，监控用)
+_sMCAXIS_INFO	fSetTorque	REAL	0.000000	设置力矩(只读，监控用)
+_sMCAXIS_INFO	fActPosition	REAL	0.000000	当前位置(只读，监控用)
+_sMCAXIS_INFO	fActVelocity	REAL	0.000000	当前速度(只读，监控用)
+_sMCAXIS_INFO	fAct_Acc_Dec	REAL	0.000000	当前加速度_减速度(只读，监控用)
+_sMCAXIS_INFO	fActTorque	REAL	0.000000	当前力矩(只读，监控用)
+_sMCAXIS_INFO	wPLCOpenState	INT	0	PLCOpen状态机(只读，监控用)
+_sMCAXIS_INFO	wConfigState	INT	0	配置状态(只读，监控用)
+_sMCAXIS_INFO	wAxisError	INT	0	轴故障(只读，监控用)
+_sMCAXIS_INFO	wServoError	INT	0	驱动器故障(只读，监控用)
+_sMCAXIS_INFO	bEnterDebug	BOOL	OFF	进入监控模式(可写，调试参数)
+_sMCAXIS_INFO	bPowerOn	BOOL	OFF	使能(可写，调试参数)
+_sMCAXIS_INFO	bStop	BOOL	OFF	停止(可写，调试参数)
+_sMCAXIS_INFO	bReset	BOOL	OFF	复位(可写，调试参数)
+_sMCAXIS_INFO	bJogP	BOOL	OFF	Jog+(可写，调试参数)
+_sMCAXIS_INFO	bJogN	BOOL	OFF	Jog-(可写，调试参数)
+_sMCAXIS_INFO	bHome	BOOL	OFF	原点回归(可写，调试参数)
+_sMCAXIS_INFO	bSetPos	BOOL	OFF	设置当前位置(可写，调试参数)
+_sMCAXIS_INFO	bAbsPos	BOOL	OFF	绝对定位(可写，调试参数)
+_sMCAXIS_INFO	bRevPos	BOOL	OFF	往复运动(可写，调试参数)
+_sMCAXIS_INFO	bRelPos	BOOL	OFF	相对定位(可写，调试参数)
+_sMCAXIS_INFO	bVelocity	BOOL	OFF	连续运动(可写，调试参数)
+_sMCAXIS_INFO	bTorque	BOOL	OFF	力矩模式(可写，调试参数)
+_sMCAXIS_INFO	wDebugMotionType	INT	0	调试运动类型(可写，调试参数)
+_sMCAXIS_INFO	fJogVelocity	REAL	0.000000	点动速度(可写，调试参数)
+_sMCAXIS_INFO	fPositionOffser	REAL	0.000000	原点回归偏移(可写，调试参数)
+_sMCAXIS_INFO	fPresetPosition	REAL	0.000000	预设位置(可写，调试参数)
+_sMCAXIS_INFO	fTarPosition1	REAL	0.000000	目标位置1(可写，调试参数)
+_sMCAXIS_INFO	fTarVelocity1	REAL	0.000000	目标速度1(可写，调试参数)
+_sMCAXIS_INFO	fTarAcceleration1	REAL	0.000000	目标加速度1(可写，调试参数)
+_sMCAXIS_INFO	fTarDecelaration1	REAL	0.000000	目标减速度1(可写，调试参数)
+_sMCAXIS_INFO	wCurveType1	INT	0	曲线类型1(可写，调试参数)
+_sMCAXIS_INFO	fTarPosition2	REAL	0.000000	目标位置2(可写，调试参数)
+_sMCAXIS_INFO	fTarVelocity2	REAL	0.000000	目标速度2(可写，调试参数)
+_sMCAXIS_INFO	fTarAcceleration2	REAL	0.000000	目标加速度2(可写，调试参数)
+_sMCAXIS_INFO	fTarDecelaration2	REAL	0.000000	目标减速度2(可写，调试参数)
+_sMCAXIS_INFO	wCurveType2	INT	0	曲线类型2(可写，调试参数)
+_sMCAXIS_INFO	dUnused	DINT	0	保留
+_sMCAXIS_INFO	fTarTorque	REAL	0.000000	目标力矩(可写，调试参数)
+_sMCAXIS_INFO	fTarTorqueSlop	REAL	0.000000	力矩斜坡(可写，调试参数)
+_sMCAXIS_INFO	fLimitVelocity	REAL	0.000000	限制速度(可写，调试参数)
+_sMCAXIS_INFO	bSingleSyncMode	BOOL	OFF	单轴同步控制模式(可写，调试参数)
+_sMCAXIS_INFO	wControlWord	INT	0	控制字(只读，PDO数据，0x6040)
+_sMCAXIS_INFO	wStatusword	INT	0	状态字(只读，PDO数据，0x6041)
+_sMCAXIS_INFO	dSetPosition	DINT	0	目标位置(只读，PDO数据，0x607A)
+_sMCAXIS_INFO	dActPosition	DINT	0	当前位置(只读，PDO数据，0x6064)
+_sMCAXIS_INFO	dSetVelocity	DINT	0	设置速度(只读，PDO数据，0x60ff)
+_sMCAXIS_INFO	dActVelocity	DINT	0	当前速度(只读，PDO数据，0x606c)
+_sMCAXIS_INFO	dSetTorque	INT	0	设置力矩(只读，PDO数据，0x6071)
+_sMCAXIS_INFO	dActTorque	INT	0	当前力矩(只读，PDO数据，0x6077)
+_sMCAXIS_INFO	dDO	DINT	0	数字量输出(只读，PDO数据，0x60fe:1)
+_sMCAXIS_INFO	dDI	DINT	0	数字量输入(只读，PDO数据，0x60fd)
+_sMCAXIS_INFO	wModesOfOperation	INT	0	控制模式(只读，PDO数据，0x6060)
+_sMCAXIS_INFO	wModesOfOperationDisplay	INT	0	当前控制模式(只读，PDO数据，0x6061)
+_sMCAXIS_INFO	wTouchFunction	INT	0	探针功能设置(只读，PDO数据，0x60b8)
+_sMCAXIS_INFO	wTouchStatus	INT	0	探针状态(只读，PDO数据，0x60b9)
+_sMCAXIS_INFO	dTouch1PPos	DINT	0	探针1上升沿位置(只读，PDO数据，0x60ba)
+_sMCAXIS_INFO	dTouch2PPos	DINT	0	探针2上升沿位置(只读，PDO数据，0x60bc)
+_sMCAXIS_INFO	dTouch1NPos	DINT	0	探针1下降沿位置(只读，PDO数据，0x60bb)
+_sMCAXIS_INFO	dTouch2NPos	DINT	0	探针2下降沿位置(只读，PDO数据，0x60bd)
+_sMCAXIS_INFO	dMaxVelocity	DINT	0	最大速度(只读，PDO数据，0x607f)
+_sMCAXIS_INFO	wErrorCode	INT	0	驱动器故障码(只读，PDO数据，0x603f)
+_sMCAXIS_INFO	dProfielVelocity	DINT	0	轮廓速度(只读，PDO数据，0x6081)
+_sMCAXIS_INFO	dProfielAcceleration	DINT	0	轮廓加速度(只读，PDO数据，0x6083)
+_sMCAXIS_INFO	dProfielDeceleration	DINT	0	轮廓减速度(只读，PDO数据，0x6084)
+_sMCAXIS_INFO	dTarTorqueSlope	DINT	0	目标转矩斜坡(只读，PDO数据，0x6087)
+_sMCAXIS_INFO	dMechActPoslow	DINT	0	机械绝对位置低32位(只读，PDO数据，0x200B.3B)
+_sMCAXIS_INFO	dMechActPoshigh	DINT	0	机械绝对位置高32位(只读，PDO数据，0x200B.3D)
+_sMCAXIS_INFO	dManufacturorErrorCode	DINT	0	伺服故障辅助码(只读，PDO数据，0x203F)
+_sMCAXIS_INFO	wAxisRingPos	INT	0	轴组态位置(上电初始化，写入不生效)
+_sMCAXIS_INFO	wAxisID	INT	0	轴ID(上电初始化，写入不生效)
+_sMCAXIS_INFO	fUnits	REAL	0.000000	轴齿轮比(上电初始化，写入不生效)
+_sMCAXIS_INFO	fFilter	REAL[3]		设置主轴的滤波系数(上电初始化为1.0, 0.0, 0.0，可写入)
+_sMCAXIS_INFO	bMotionState	BOOL	OFF	运动状态（只读，监控用）
+_sMCAXIS_INFO	bphlimit	BOOL	OFF	硬件正限位状态（只读，监控用）
+_sMCAXIS_INFO	bnhlimit	BOOL	OFF	硬件负限位状态（只读，监控用）
+_sMCAXIS_INFO	bhomestate	BOOL	OFF	原点开关状态（只读，监控用）
+_sMCAXIS_INFO	bpslimit	BOOL	OFF	软件正限位状态（只读，监控用）
+_sMCAXIS_INFO	bnslimit	BOOL	OFF	软件负限位状态（只读，监控用）
+_sMCAXIS_INFO	bTardir	BOOL	OFF	轴目标运动方向（只读，监控用）
+_sMCAXIS_INFO	dLocialAxisSetPos	DINT	0	本地脉冲轴设置位置（只读，监控用）
+_sMCAXIS_INFO	fFollowPos	REAL	0.000000	跟随误差（只读，监控用）
+_sMCAXIS_INFO	sConfig	_sMCAXIS_CONFIG		配置参数
+_sMCAXIS_CONFIG	dPlusePreCycle	DINT	0	电机/编码器旋转一圈的脉冲数
+_sMCAXIS_CONFIG	fDistancePreCycle	REAL	0.000000	工作台旋转一圈的移动量
+_sMCAXIS_CONFIG	dNumerator	DINT	0	齿轮比分子
+_sMCAXIS_CONFIG	dDenominator	DINT	0	齿轮比分母
+_sMCAXIS_CONFIG	bDirection	BOOL	OFF	方向
+_sMCAXIS_CONFIG	bVirtualMode	BOOL	OFF	虚轴模式
+_sMCAXIS_CONFIG	bSoftLimitEnable	BOOL	OFF	软件限位使能控制
+_sMCAXIS_CONFIG	bEnterErrorStop	BOOL	OFF	轴故障不进入ErrorStop状态
+_sMCAXIS_CONFIG	bPLimitTerminalPolarity	BOOL	OFF	正向限位极性选择
+_sMCAXIS_CONFIG	bNLimitTerminalPolarity	BOOL	OFF	负向限位极性选择
+_sMCAXIS_CONFIG	bHomeTerminaPolarity	BOOL	OFF	原点信号极性选择
+_sMCAXIS_CONFIG	iEncoderMode	INT	0	编码器模式（总线伺服轴有效）
+_sMCAXIS_CONFIG	iLineRotateMode	INT	0	线性/旋转模式选择
+_sMCAXIS_CONFIG	fPLimit	REAL	0.000000	线性模式下的正向限制值
+_sMCAXIS_CONFIG	fNLimit	REAL	0.000000	线性模式下的负向限制值
+_sMCAXIS_CONFIG	fRotation	REAL	0.000000	旋转模式下的旋转周期
+_sMCAXIS_CONFIG	fLimitDeceleraion	REAL	0.000000	限位减速度
+_sMCAXIS_CONFIG	fErrorStopDeceleration	REAL	0.000000	轴故障减速度
+_sMCAXIS_CONFIG	fFollowErrorWindow	REAL	0.000000	跟随误差阈值
+_sMCAXIS_CONFIG	fInVelocityWindow	REAL	0.000000	速度到达阈值
+_sMCAXIS_CONFIG	fMaxVelocity	REAL	0.000000	最大速度
+_sMCAXIS_CONFIG	fMaxJogVelocity	REAL	0.000000	Jog最大速度
+_sMCAXIS_CONFIG	fMaxAcc	REAL	0.000000	最大加速度
+_sMCAXIS_CONFIG	fMaxPTorque	REAL	0.000000	正扭矩最大值（总线伺服轴，仅用于指令检查，不写入伺服）
+_sMCAXIS_CONFIG	fMaxNTorque	REAL	0.000000	负扭矩最大值（总线伺服轴，仅用于指令检查，不写入伺服）
+_sMCAXIS_CONFIG	iHomeMethod	INT	0	原点回归方式（本地脉冲轴）
+_sMCAXIS_CONFIG	fHomeVelocity	REAL	0.000000	原点回归返回速度（本地脉冲轴）
+_sMCAXIS_CONFIG	fHomeApproachVelocity	REAL	0.000000	原点返回接近速度（本地脉冲轴）
+_sMCAXIS_CONFIG	fHomeAcceleration	REAL	0.000000	原点返回加速度（本地脉冲轴）
+_sMCAXIS_CONFIG	dHomeTimeOut	DINT	0	原点返回超时时间（本地脉冲轴）
+_sMCAXIS_CONFIG	iHomePositionMode	INT	0	原点回归位置模式选择 （本地脉冲轴）
+_sMCAXIS_CONFIG	dTouchProbeID1	DINT	0	探针端子1 ID号
+_sMCAXIS_CONFIG	dTouchProbeID2	DINT	0	探针端子2 ID号
+_sMCAXIS_CONFIG	iPluseMethod	INT	0	脉冲输出方式（本地脉冲轴有效）
+_sMCAXIS_CONFIG	dPLimitTerminalID	DINT	0	正向限位信号ID
+_sMCAXIS_CONFIG	dNLimitTerminalID	DINT	0	负向限位信号ID
+_sMCAXIS_CONFIG	dHomeTerminalID	DINT	0	原点信号ID
+TRIG.F_TRIG	CLK	BOOL	OFF	
+TRIG.F_TRIG	Q	BOOL	OFF	
+TRIG.F_TRIG	M	BOOL	ON	

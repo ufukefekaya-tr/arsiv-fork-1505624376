@@ -1,0 +1,1739 @@
+{
+  "meta": {
+    "name": "AutoshopCtrl_MCP_v1.01",
+    "version": "1.01",
+    "generated": "2026-12-08",
+    "scope": "汇川 AutoShop V4.11.0.5 / Easy 系列与 H5U 系列小型 PLC 工程自动化（仅允许 Easy / H5U；支持 ST 与梯形图 LD / LD-FB / LD-FC、功能块实例、软元件表）",
+    "source_sessions": "2026-12-02 全程实操：能力评估 → 副本四项验证 → 目标工程 8 步执行",
+    "principle": "不抢焦点以外的资源；G0 纯磁盘 > G1 窗口消息 > G2 短暂置顶；G3 真实鼠标键盘严禁",
+    "data_is_authoritative": true,
+    "note": "本文件是唯一数据源；docs/01 与 docs/02 为 2026-12-02 实测快照（含已归档的 Python 条目，仅作历史参考），运行时查询一律以本文件为准；2026-12-03 起执行流程以 pipeline（W0~W4 关态优先）为准，交互确认见各阶段 ask 字段",
+    "runtime": "bin/autoshop-mcp.exe（.NET Framework，无需 Python）；Python 版服务端与写入器已归档至包外 _archive_AutoshopCtrl_v1.00_python",
+    "workflow": "W0 确定工程 → W1 打开态先保存再关闭 → W2 关态生成 → W3 提示并等待编译确认 → W4 打开编译判定（失败：确认后保存关闭再改；成功：保存并保持打开）"
+  },
+  "root_paths": {
+    "_note": "历史出处记录（已脱敏，仅供溯源）；运行时不读取这些路径，一律以 bundled_path 为准",
+    "v3_tools": "<archived>/Autoshop_MCP_v3.00/tools",
+    "v002_scripts": "<archived>/Autoshop-Ctrl-v0.02/scripts",
+    "v002_fmt": "<archived>/Autoshop-Ctrl-v0.02/fmt",
+    "v001_bin": "<archived>/Autoshop-Ctrl-v0.01/bin",
+    "v001_scripts": "<archived>/Autoshop-Ctrl-v0.01/scripts",
+    "nsa_src": "<archived>/NSA-toolchain-1.4.2/kernels/autoshop/src",
+    "mcp040_src": "<archived>/autoshop-mcp-0.4.0/src",
+    "work_probe": "<archived>/_Autoshop_Backup/probe",
+    "work_execute": "<archived>/_Autoshop_Backup/execute",
+    "target_project": "<archived>/Autoshop_Ctrl_v1.00"
+  },
+  "categories": [
+    {
+      "id": "life",
+      "name": "工程生命周期",
+      "desc": "打开、建节点、保存、关闭"
+    },
+    {
+      "id": "tree",
+      "name": "树与视图导航",
+      "desc": "定位节点、打开视图、列出视图"
+    },
+    {
+      "id": "table",
+      "name": "表格读写与校验",
+      "desc": "界面导入导出、四套磁盘读取器"
+    },
+    {
+      "id": "code",
+      "name": "正文与编译",
+      "desc": "写 LiteST 正文、F7、结果判读"
+    },
+    {
+      "id": "msg",
+      "name": "底层消息与对话框",
+      "desc": "WM_COMMAND、对话框枚举与填充"
+    },
+    {
+      "id": "readonly",
+      "name": "只读核查未执行",
+      "desc": "读过源码或参数但本次未实际调用"
+    }
+  ],
+  "pipeline": [
+    {
+      "stage": "W0",
+      "name": "确定工程",
+      "scripts": [
+        "autoshop_newproject",
+        "autoshop-new-project-disk.ps1"
+      ],
+      "gate": "工程目录内恰好一个 .hcp",
+      "ask": "用户选择自行新建（等其关闭 AutoShop 后告知 .hcp 路径），或由 agent 新建——新建前必须取得『允许打开 AutoShop』的确认"
+    },
+    {
+      "stage": "W1",
+      "name": "打开态则先保存再关闭",
+      "scripts": [
+        "autoshop_close",
+        "autoshop-safe-close.ps1",
+        "autoshop-msg-press-save.ps1"
+      ],
+      "gate": "AutoShop 进程为 0、无弹窗、.hcp 长度前后一致",
+      "ask": "告知用户：关闭前会先保存当前内容"
+    },
+    {
+      "stage": "W2",
+      "name": "关态生成（建节点 / 表格 / 正文）",
+      "scripts": [
+        "autoshop_closedgen",
+        "autoshop_readbody",
+        "autoshop-read-gvl-disk.ps1",
+        "autoshop-read-structs-disk.ps1",
+        "autoshop-read-pou-disk.ps1",
+        "autoshop-read-fbinst-disk.ps1"
+      ],
+      "gate": "readbody 读回与写入一致；磁盘读取器核对表格行数与类型；AutoShop 全程未运行",
+      "ask": "写盘前告知将修改哪个工程，并先做工程外整目录备份"
+    },
+    {
+      "stage": "W3",
+      "name": "提示并等待编译确认",
+      "scripts": [],
+      "gate": "用户明确同意打开工程并编译",
+      "ask": "『内容已完成，需要打开工程进行编译，是否继续？』"
+    },
+    {
+      "stage": "W4",
+      "name": "打开 → 编译 → 回读 → 判定",
+      "scripts": [
+        "open-project-safe.ps1",
+        "autoshop-press-f7.ps1",
+        "autoshop-read-output.ps1",
+        "autoshop-compile-report.ps1",
+        "autoshop_compile"
+      ],
+      "gate": "COMPILE-RESULT: SUCCESS（统计行 errors=0 且 .rst 无错）或 FAILED",
+      "ask": "已在 W3 取得（confirm=true + user_approved=true）"
+    },
+    {
+      "stage": "W4-F",
+      "name": "编译失败分支",
+      "scripts": [
+        "autoshop_close",
+        "autoshop_closedgen"
+      ],
+      "gate": "用户确认修改方案后：保存并关闭 → 修改错误内容 → 回到 W3；G7 一轮只修一类错",
+      "ask": "『编译失败，需要调整程序内容，是否按此方案修改？』"
+    },
+    {
+      "stage": "W4-S",
+      "name": "编译成功分支",
+      "scripts": [
+        "autoshop-msg-press-save.ps1"
+      ],
+      "gate": "保存一次但不关闭，AutoShop 保持运行，提示工作完成",
+      "ask": "无"
+    }
+  ],
+  "global_pitfalls": [
+    {
+      "id": "G1",
+      "rule": "绝不从自动化 shell 直接启动 AutoShop.exe 或 Start-Process <hcp>",
+      "why": "受限令牌下 4 秒崩于 H530SysResMgr.dll，且崩溃前写坏 .hcp（历史已损 2 个工程）",
+      "avoid": "open-project-safe.ps1 用 explorer 代发，父进程为 explorer，用户令牌完整"
+    },
+    {
+      "id": "G2",
+      "rule": "写盘前 AutoShop 必须完全关闭",
+      "why": "下次保存会覆写外部写入；文件可能被独占锁",
+      "avoid": "tasklist / Get-Process 确认为空；write-table-disk 有进程守卫，别加 -Force"
+    },
+    {
+      "id": "G3",
+      "rule": "关闭前显式保存，不依赖退出时自动保存",
+      "why": "实测把 .hcp 写小约 1.3 KB，下次打开必崩",
+      "avoid": "msg-press-save -All → CloseMainWindow() → 复核 .hcp 长度"
+    },
+    {
+      "id": "G4",
+      "rule": "关态建节点与接口变量均由包内骨架直接构造（支持 ST 与 LD：sbr/int/fb/fc/sbr_ld/int_ld/fb_ld/fc_ld），无需 clone_from；支持 fb_instances、soft_elems、soft_elem_bits；名字上限 128 英文字符 / 64 中文字符",
+      "why": "ST/LD 容器与 FB/FC 接口、嵌套 LD 正文及 .fbi/.gdt/.gdtx 均已逐字节验证并通过实机界面打开与 F7 编译 0 错",
+      "avoid": "一律用 autoshop_closedgen（省略 clone_from 即用骨架）；界面 create-nodes.ps1 仅作兜底；保留工程外整目录备份"
+    },
+    {
+      "id": "G5",
+      "rule": "关态写 .gvt 变量表必须满足两项硬条件：首行放基本类型变量 + tick 序列",
+      "why": "首行若放结构体/枚举/数组/STRING（带描述符），AutoShop 会把整表读空；tick 用 0xFFFFFFFF 也会读空",
+      "avoid": "autoshop_closedgen 会自动生成合法 tick，你只需把一个 BOOL/INT/DINT/REAL/IP/BYTE 变量放在 gvl[0] 第一行即可"
+    },
+    {
+      "id": "G6",
+      "rule": "弹窗期间所有消息注入静默失效",
+      "why": "模态框吞掉后续命令，会留下僵尸进程与堆叠对话框",
+      "avoid": "每步前后 autoshopctl dialogs；用 click_btn.ps1 清理；不认识的框只取消"
+    },
+    {
+      "id": "G7",
+      "rule": "编译器是停止式，一次只报一类错",
+      "why": "修一个错下轮才报下一个，容易误判为全绿",
+      "avoid": "每轮只读统计行 errors=N，按轮次逐个修；不要一次改多处猜测"
+    },
+    {
+      "id": "G8",
+      "rule": "首次编译 press-f7 的产物比对必然误报",
+      "why": "没有基线产物可比对，输出 NOT VERIFIED artifacts unchanged",
+      "avoid": "以 read-output 的「统计 - (N)错误」与 rst 为权威判据"
+    },
+    {
+      "id": "G9",
+      "rule": "不用真实鼠标键盘脚本",
+      "why": "set-pane.ps1 / 旧 open-node / 坐标点击会抢占光标",
+      "avoid": "一律消息级；pane=198px 的 WARN 可忽略，功能实测正常"
+    },
+    {
+      "id": "G10",
+      "rule": "目标工程没有 .hcpp 归档",
+      "why": "所有「从 .hcpp 还原」回退不成立；安装目录那个 7 字节 Empty 是模拟器占位",
+      "avoid": "整目录备份到工程外独立路径，作为唯一可靠回滚点"
+    },
+    {
+      "id": "G11",
+      "rule": "folder.txt 是导出物，不是注册表",
+      "why": "改它不建节点；节点权威在 .hcp 的 <file> 记录",
+      "avoid": "不手工编辑 folder.txt"
+    },
+    {
+      "id": "G12",
+      "rule": "AutoShop 内引用全局变量需加 ::",
+      "why": "FB/SBR 正文直接写 g_xxx 会报「全局变量使用需加::符号」",
+      "avoid": "写 ::g_stProbe.bStart、rOut => ::g_rScaled"
+    },
+    {
+      "id": "G13",
+      "rule": "SBR/INT 文件名前缀规则（区分关态工具与兜底界面脚本）",
+      "why": "SBR 子程序文件名必须以 SBR_ 开头、INT 中断必须以 INT_ 开头；关态 autoshop_closedgen 按传入 name 原样建文件，传 Dev00_Servo 会创建失败；仅兜底界面脚本 create-nodes.ps1 会自动补前缀",
+      "avoid": "用 autoshop_closedgen 时：sbr/sbr_ld 的 name 必须以 SBR_ 开头（如 SBR_Dev00_Servo），int/int_ld 必须以 INT_ 开头（如 INT_001，工具已强拦）；仅走界面 create-nodes.ps1 兜底时才传裸名"
+    },
+    {
+      "id": "G14",
+      "rule": "输出窗格需 32 位 SysWOW64 PowerShell",
+      "why": "LB_GETTEXT 返回目标进程内指针，64 位进程解引用失效",
+      "avoid": "read-output.ps1 会自举位数；不要自己用 64 位 SendMessage 读"
+    },
+    {
+      "id": "G15",
+      "rule": "msg-* 工具会 SetForegroundWindow（G2）",
+      "why": "msg-ensure.ps1 内置置顶，不是纯 G1",
+      "avoid": "把所有 G2 集中到一个约定的窗口期"
+    },
+    {
+      "id": "G16",
+      "rule": "PowerShell 工具不能从 Bash 里调用",
+      "why": "本机安全策略会拦截「Invoking PowerShell from Bash bypasses PowerShell security checks」",
+      "avoid": "凡带 Windows 路径/需 PowerShell 的调用，一律用 PowerShell 工具"
+    },
+    {
+      "id": "G17",
+      "rule": ".ps1 源文件必须纯 ASCII",
+      "why": "PS 5.1 按 ANSI 读无 BOM 文件，中文字面量/注释会乱码毁语法",
+      "avoid": "中文一律走参数、JSON 文件或 [char]0xXXXX 拼接"
+    },
+    {
+      "id": "G18",
+      "rule": "一个脚本一个进程",
+      "why": "多个脚本定义同名 .NET 类型时，同进程二次 Add-Type 静默失效",
+      "avoid": "用 powershell -File 逐个子进程调用"
+    },
+    {
+      "id": "G19",
+      "rule": "编译前必须提示用户，获得同意后才能编译并回读结果",
+      "why": "编译触发置顶与产物变化，用户要求先确认再执行（2026-12-03 用户明令）",
+      "avoid": "一律走 autoshop_compile（confirm=true + user_approved=true 双闸，自动回读统计行与 compile-report）；autoshop_exec 已拦截 press-f7 防绕过"
+    }
+  ],
+  "scripts": [
+    {
+      "id": "open-project-safe.ps1",
+      "path": "v002_scripts/open-project-safe.ps1",
+      "category": "life",
+      "usage": "直接执行",
+      "order": [
+        "S1",
+        "S5"
+      ],
+      "purpose": "以 explorer 用户令牌代发 ShellExecute 打开 .hcp，零对话框、不损坏工程",
+      "scenario": "每次需要打开工程时；副本验证与目标工程执行各用过",
+      "steps": [
+        "检查路径存在并记录 .hcp 长度",
+        "若已有 AutoShop 进程：同工程返回 ALREADY OPEN；别的工程拒绝（除非 -Replace 且无脏改动）",
+        "Start-Process explorer.exe '<hcp 全路径>'",
+        "轮询窗口标题匹配目录名，最多 WaitSec 秒",
+        "复核 .hcp 长度，变化即告警"
+      ],
+      "params": [
+        {
+          "name": "-ProjectHcp",
+          "required": true,
+          "desc": "工程 .hcp 绝对路径（必填）"
+        },
+        {
+          "name": "-WaitSec",
+          "required": false,
+          "desc": "等待窗口出现的秒数，默认 90；本次用 35~60"
+        },
+        {
+          "name": "-Replace",
+          "required": false,
+          "desc": "先关闭别的工程；遇脏改动 * 会拒绝"
+        }
+      ],
+      "deps": [
+        "explorer.exe",
+        "AutoShop 已安装",
+        "进程无残留"
+      ],
+      "exit_codes": "0 成功/已开 · 2 路径错 · 3 别的工程开着 · 4 超时",
+      "pitfalls": {
+        "prerequisites": [
+          "AutoShop 未运行或已开同一工程",
+          ".hcp 未损坏",
+          "工程未被别的实例独占"
+        ],
+        "error_prone": [
+          "目录名与 .hcp 文件名一致才能按标题匹配",
+          "同路径重复发会多出无标题排队实例",
+          "超时后必须查 dialogs 并清理"
+        ],
+        "env_perms": [
+          "必须是完整用户令牌；从 sandbox-cli → WorkBuddy 链直启会崩",
+          "Windows PowerShell 工具执行，勿从 Bash 调"
+        ],
+        "failure_impact": "超时但软件可能已启动并弹出「打开工程失败」框；.hcp 若被写坏则工程不可恢复",
+        "mitigations": [
+          "保留工程外整目录备份",
+          "失败后 click_btn.ps1 点确定并杀掉无标题实例",
+          "核对 .hcp 长度，异常立即回滚"
+        ]
+      },
+      "evidence": "副本 OPENED 4 秒、.hcp 40162 B 不变；目标工程 39158 B 与 54466 B 两次打开均字节不变",
+      "bundled_path": "tools/open-project-safe.ps1"
+    },
+    {
+      "id": "create-nodes.ps1",
+      "path": "v002_scripts/create-nodes.ps1",
+      "category": "life",
+      "usage": "直接执行",
+      "order": [
+        "S2"
+      ],
+      "purpose": "按 JSON 规格批量创建 struct/enum/gvl/fb/fc/subprogram/program 节点",
+      "scenario": "关闭态建节点失败后的回退通道；本次在目标工程一次建 5 个节点",
+      "steps": [
+        "检查 AutoShop 进程，未运行直接 ABORT",
+        "kind=fc 走 autoshopctl newfc（先尝试选中 FC 分组）",
+        "其余走 autoshop-msg-create-node.ps1 -Kind -Name -LangIndex",
+        "每个节点后 Sleep 1.2 s 并按扩展名检查容器文件落盘",
+        "最后提示需 msg-press-save -All 才持久化注册表"
+      ],
+      "params": [
+        {
+          "name": "-ProjectDir",
+          "required": true,
+          "desc": "工程目录（用于校验生成的文件）"
+        },
+        {
+          "name": "-SpecJson",
+          "required": true,
+          "desc": "JSON 数组字符串或规格文件路径；元素含 kind / name / lang"
+        }
+      ],
+      "deps": [
+        "硬编码 MCP=v3.00 tools、CTL=v0.01/bin/autoshopctl.exe、SEL=v0.01/scripts/SelectNode.ps1",
+        "AutoShop 必须运行"
+      ],
+      "exit_codes": "0 全建 · 2 规格错/软件未运行 · 5 有节点失败",
+      "pitfalls": {
+        "prerequisites": [
+          "AutoShop 已打开目标工程",
+          "工程树可定位",
+          "无模态弹窗"
+        ],
+        "error_prone": [
+          "kind=gvl 实为改名默认变量表，每工程只能用一次，建不出第二张表",
+          "kind=subprogram 自动加 SBR_ 前缀，传 SBR_Call 会变 SBR_SBR_Call",
+          "fc 分支的 SelectNode.ps1 -Name 参数不存在，被静默忽略，可能生成孤儿 .FC",
+          "fc 分支落盘检查过早，本次 FC_Scale.FC 实际存在却报 FILE MISSING"
+        ],
+        "env_perms": [
+          "PowerShell 5.1",
+          "脚本内路径为绝对路径，迁移机器需改 $MCP/$CTL/$SEL"
+        ],
+        "failure_impact": "退出码 5 但节点可能已建成；孤儿 .FC 不进树；未保存则注册表不落盘",
+        "mitigations": [
+          "按树名 msg-open-node -SelectOnly 复核，不信退出码",
+          "建完立刻 msg-press-save -All",
+          "中断子程序另用 autoshopctl cmd 0x809A + dialogfill"
+        ]
+      },
+      "evidence": "目标工程建成 ST_StartStop/E_RunMode/FB_StartStop/FC_Scale/SBR_Call；FC 误报 FILE MISSING 但文件 447 B 在盘",
+      "bundled_path": "tools/create-nodes.ps1"
+    },
+    {
+      "id": "autoshop-msg-create-node.ps1",
+      "path": "v3_tools/autoshop-msg-create-node.ps1",
+      "category": "life",
+      "usage": "间接调用",
+      "order": [
+        "S2"
+      ],
+      "purpose": "MSAA 按名定位父文件夹 → 投递右键菜单 → 填新建对话框 → 校验尺寸",
+      "scenario": "被 create-nodes.ps1 逐个节点调用",
+      "steps": [
+        "dot-source msg-ensure 与 shared",
+        "按 Kind 选择已量测的文件夹（结构体/FB/全局变量/枚举/程序块）",
+        "发 WM_CONTEXTMENU 打开自绘弹出菜单",
+        "按量测行偏移点击「新建」",
+        "填名称 Edit 2816、语言 Combo 3022",
+        "按确定后按名复核树节点"
+      ],
+      "params": [
+        {
+          "name": "-Name",
+          "required": true,
+          "desc": "裸节点名（软件自动加前缀）"
+        },
+        {
+          "name": "-Kind",
+          "required": false,
+          "desc": "ValidateSet: subprogram/program/struct/fb/gvl/enum，默认 subprogram"
+        },
+        {
+          "name": "-Folder",
+          "required": false,
+          "desc": "显式父文件夹名；空则按 Kind 推断"
+        },
+        {
+          "name": "-LangIndex",
+          "required": false,
+          "desc": "1=LiteST（实测），默认 1"
+        },
+        {
+          "name": "-KeepView",
+          "required": false,
+          "desc": "不关闭新建后自动打开的视图"
+        }
+      ],
+      "deps": [
+        "autoshop-msg-ensure.ps1",
+        "autoshop-shared.ps1",
+        "MSAA/UIA",
+        "弹出菜单尺寸指纹 632/476/64/116"
+      ],
+      "exit_codes": "输出 RESULT: created node ... 或 ABORT",
+      "pitfalls": {
+        "prerequisites": [
+          "AutoShop 前台可见",
+          "父文件夹名称与量测值一致",
+          "无模态框"
+        ],
+        "error_prone": [
+          "只支持已量测菜单布局，未知布局直接 ABORT 不点击",
+          "gvl 走改名链而非真新建",
+          "创建后树 ID 全量重排，必须按名重解析而非按 ID"
+        ],
+        "env_perms": [
+          "会 SetForegroundWindow（G2）",
+          "纯 ASCII 源码；DPI/菜单行偏移随版本变化需重量测"
+        ],
+        "failure_impact": "静默无响应或建到错误分组；视图未保存则注册表不落盘",
+        "mitigations": [
+          "建完按名复核 + msg-press-save -All",
+          "不要复用缓存的树 ID"
+        ]
+      },
+      "evidence": "副本建 E_Probe (id=50)；目标工程 4 个非 FC 节点均 RESULT: created node",
+      "bundled_path": "tools/autoshop-msg-create-node.ps1"
+    },
+    {
+      "id": "autoshop-msg-press-save.ps1",
+      "path": "v3_tools/autoshop-msg-press-save.ps1",
+      "category": "life",
+      "usage": "直接执行",
+      "order": [
+        "S2",
+        "S3",
+        "S7",
+        "S8"
+      ],
+      "purpose": "从 exe 加速器表读 Ctrl+S id（0xE103），向主框投递 WM_COMMAND 保存所有脏视图",
+      "scenario": "建节点后、关闭前、编译前后、每次表格导入后",
+      "steps": [
+        "dot-source msg-ensure",
+        "读加速器表得到 save id",
+        "枚举所有视图标题的 * 脏标记",
+        "-All 时逐个投递保存命令",
+        "复核标题脏标记消失"
+      ],
+      "params": [
+        {
+          "name": "-All",
+          "required": false,
+          "desc": "保存所有脏视图，而非仅活动视图"
+        },
+        {
+          "name": "-WaitMs",
+          "required": false,
+          "desc": "等待毫秒，默认 4000"
+        },
+        {
+          "name": "-ListOnly",
+          "required": false,
+          "desc": "只列出视图不保存"
+        }
+      ],
+      "deps": [
+        "autoshop-msg-ensure.ps1",
+        "AutoShop.exe 加速器表缓存"
+      ],
+      "exit_codes": "输出 RESULT: saved N view(s)",
+      "pitfalls": {
+        "prerequisites": [
+          "AutoShop 运行且无模态框",
+          "视图标题可读"
+        ],
+        "error_prone": [
+          "保存命令发给主框由 MFC 路由到活动视图；-All 逐个处理",
+          "若结果框仍开着，下一条命令会被吞"
+        ],
+        "env_perms": [
+          "会置顶（G2）",
+          "PowerShell 5.1 + Add-Type"
+        ],
+        "failure_impact": "未保存就关闭 → 节点注册表、正文、表格改动全部丢失；依赖退出自动保存还会写小 .hcp",
+        "mitigations": [
+          "每次改动后立刻 -All",
+          "关闭前再跑一次并确认 saved 0 / 所有标题无 *"
+        ]
+      },
+      "evidence": "目标工程关闭前 -All: 6 view(s) 全 clean；.hcp 54466 B 关闭前后不变",
+      "bundled_path": "tools/autoshop-msg-press-save.ps1"
+    },
+    {
+      "id": "autoshop-msg-ensure.ps1",
+      "path": "v3_tools/autoshop-msg-ensure.ps1",
+      "category": "life",
+      "usage": "间接调用",
+      "order": [
+        "S2",
+        "S5",
+        "S6",
+        "S7"
+      ],
+      "purpose": "统一窗口体检：ShowWindow/SetWindowPos 归位，必要时 SetForegroundWindow 或 TOPMOST 解除遮挡",
+      "scenario": "所有 msg-* 脚本头部 dot-source 后调用 Ensure-AutoShopWindow",
+      "steps": [
+        "定位主框 hwnd",
+        "核对版本/左栏宽度/折叠/已开视图/模态框",
+        "打印 ### [window] ... 判据行",
+        "不在前台则 SetForegroundWindow，失败退化为 TOPMOST 闪置顶"
+      ],
+      "params": [
+        {
+          "name": "无显式参数",
+          "required": false,
+          "desc": "以函数形式被调用"
+        }
+      ],
+      "deps": [
+        "user32.dll P/Invoke",
+        "MSAA"
+      ],
+      "exit_codes": "无独立退出码",
+      "pitfalls": {
+        "prerequisites": [
+          "AutoShop 已启动"
+        ],
+        "error_prone": [
+          "pane=198px 会打 WARN（期望 300~400），但本次全部操作仍成功",
+          "它把 G1 工具实际抬到了 G2"
+        ],
+        "env_perms": [
+          "DPI awareness 内外进程需一致",
+          "UIPI 可能拒绝置顶"
+        ],
+        "failure_impact": "遮挡未解除时工具会拒绝点击（ABORT: not inside an Afx popup）",
+        "mitigations": [
+          "不要为后台运行改造 msg-*（实测走不通）",
+          "把 G2 集中到一个窗口期",
+          "WARN 可不处理，绝不用 set-pane.ps1 真实拖动"
+        ]
+      },
+      "evidence": "本次每次调用都打印 WARN ver=4.11 pane=198px，功能全部正常",
+      "bundled_path": "tools/autoshop-msg-ensure.ps1"
+    },
+    {
+      "id": "autoshop-shared.ps1",
+      "path": "v3_tools/autoshop-shared.ps1",
+      "category": "life",
+      "usage": "间接调用",
+      "order": [
+        "S2",
+        "S5",
+        "S6"
+      ],
+      "purpose": "共用 Win32/编码/窗口辅助函数库",
+      "scenario": "被 msg-open-node、msg-create-node、list-views、write-block 等 dot-source",
+      "steps": [
+        "定义 P/Invoke 类型与编码助手",
+        "供各脚本调用，不单独执行"
+      ],
+      "params": [
+        {
+          "name": "无",
+          "required": false,
+          "desc": "库文件"
+        }
+      ],
+      "deps": [
+        "Add-Type",
+        "PowerShell 5.1"
+      ],
+      "exit_codes": "无",
+      "pitfalls": {
+        "prerequisites": [
+          "同进程内只加载一次"
+        ],
+        "error_prone": [
+          "多个脚本定义同名 .NET 类型时，二次 Add-Type 静默失效"
+        ],
+        "env_perms": [
+          "PS 5.1 无 BOM 按 ANSI 读，源码必须纯 ASCII"
+        ],
+        "failure_impact": "类型未定义导致依赖脚本整体报错",
+        "mitigations": [
+          "一个脚本一个进程（powershell -File 子进程）"
+        ]
+      },
+      "evidence": "本次 write-block / msg-open-node / list-views 均正常加载",
+      "bundled_path": "tools/autoshop-shared.ps1"
+    },
+    {
+      "id": "autoshop-msg-open-node.ps1",
+      "path": "v3_tools/autoshop-msg-open-node.ps1",
+      "category": "tree",
+      "usage": "直接执行",
+      "order": [
+        "S2",
+        "S5",
+        "S6",
+        "X"
+      ],
+      "purpose": "MSAA 按名定位树节点，必要时 WM_VSCROLL 滚入，再投递双击打开视图；-SelectOnly 可只选中",
+      "scenario": "验证节点是否存在、打开变量表/FB/FC/程序视图以导入或写正文",
+      "steps": [
+        "dot-source msg-ensure/shared",
+        "按名匹配树节点并打印 id/rect",
+        "不在可视区则 WM_VSCROLL 滚入",
+        "向树客户区投递 MOUSEMOVE/LBUTTONDOWN/UP/DBLCLK/UP（均为消息，非真实输入）",
+        "核对新视图标题，必要时校验 Scintilla"
+      ],
+      "params": [
+        {
+          "name": "-Node",
+          "required": true,
+          "desc": "节点显示名，如 ST_Test / 变量表 / FB_StartStop"
+        },
+        {
+          "name": "-How",
+          "required": false,
+          "desc": "ValidateSet dblclick/default/auto，默认 auto"
+        },
+        {
+          "name": "-SelectOnly",
+          "required": false,
+          "desc": "只选中不打开视图，适合存在性验证"
+        },
+        {
+          "name": "-WaitMs",
+          "required": false,
+          "desc": "等待毫秒，默认 4000"
+        }
+      ],
+      "deps": [
+        "autoshop-msg-ensure.ps1",
+        "autoshop-shared.ps1",
+        "MSAA",
+        "树 hwnd"
+      ],
+      "exit_codes": "0 成功；输出 id / rect / opened: title is now ...",
+      "pitfalls": {
+        "prerequisites": [
+          "工程树已填充",
+          "无模态框",
+          "节点名唯一"
+        ],
+        "error_prone": [
+          "同名多匹配（本次 MAIN 命中 2 个），脚本取第一个并校验 Scintilla",
+          "折叠行 rect 为 0x0，需先滚动",
+          "双击文件夹行只是展开，不会打开视图"
+        ],
+        "env_perms": [
+          "会置顶（G2）",
+          "DPI/字体变化会影响行高，需重量测"
+        ],
+        "failure_impact": "选错节点会把正文写进错误视图；未打开视图时 write-block 报找不到块",
+        "mitigations": [
+          "用 -SelectOnly 先验证存在性",
+          "核对 opened: 标题与 verified: Scintilla 行",
+          "同名时按 id/rect 区分"
+        ]
+      },
+      "evidence": "副本 ST_Test 选中成功（id=43）；目标工程 4 个块均 opened 且 Scintilla=1",
+      "bundled_path": "tools/autoshop-msg-open-node.ps1"
+    },
+    {
+      "id": "autoshop-list-views.ps1",
+      "path": "v3_tools/autoshop-list-views.ps1",
+      "category": "tree",
+      "usage": "直接执行",
+      "order": [
+        "X"
+      ],
+      "purpose": "枚举 MDI 直接子窗口，输出标题、hwnd、是否含 Scintilla/grid",
+      "scenario": "确认打开视图数、判断 MAIN 是否 LiteST、验证建节点后视图状态",
+      "steps": [
+        "定位主框与 MDIClient",
+        "枚举可见直接子窗",
+        "逐个探测 Scintilla 与 grid 子控件",
+        "打印清单"
+      ],
+      "params": [
+        {
+          "name": "无必填参数",
+          "required": false,
+          "desc": "本次未传参"
+        }
+      ],
+      "deps": [
+        "autoshop-shared.ps1",
+        "Win32 枚举"
+      ],
+      "exit_codes": "输出 open views (DIRECT MDI children, visible): N",
+      "pitfalls": {
+        "prerequisites": [
+          "AutoShop 运行"
+        ],
+        "error_prone": [
+          "只列直接 MDI 子窗，非 top-level 的编辑器也算后代窗",
+          "视图数 >5 时门禁可能关掉刚开的视图"
+        ],
+        "env_perms": [
+          "PowerShell 5.1"
+        ],
+        "failure_impact": "误判视图状态导致重复开窗或找不到块",
+        "mitigations": [
+          "每次写正文前跑一次",
+          "配合 msg-open-node 的 verified 行"
+        ]
+      },
+      "evidence": "确认 MAIN scintilla=1（LiteST）；变量表 grid=803x693；最终 6 个视图",
+      "bundled_path": "tools/autoshop-list-views.ps1"
+    },
+    {
+      "id": "SelectNode.ps1",
+      "path": "v001_scripts/SelectNode.ps1",
+      "category": "tree",
+      "usage": "直接执行",
+      "order": [
+        "S2"
+      ],
+      "purpose": "TVM_SELECTITEM 选中工程树节点，可选向树投递 WM_COMMAND",
+      "scenario": "create-nodes.ps1 的 fc 分支；本次发 0x809A 插入中断子程序前",
+      "steps": [
+        "枚举窗口定位 SysTreeView32",
+        "按 handle 选中节点",
+        "可选发送 -cmd 命令 ID"
+      ],
+      "params": [
+        {
+          "name": "-handle",
+          "required": false,
+          "desc": "十六进制树节点句柄"
+        },
+        {
+          "name": "-cmd",
+          "required": false,
+          "desc": "要投递的 WM_COMMAND id（整数）"
+        }
+      ],
+      "deps": [
+        "Add-Type 内联 C#",
+        "SysTreeView32 hwnd"
+      ],
+      "exit_codes": "本次调用返回 0",
+      "pitfalls": {
+        "prerequisites": [
+          "树 hwnd 有效",
+          "目标节点句柄正确"
+        ],
+        "error_prone": [
+          "★ 没有 -Name 参数：create-nodes.ps1 传的 -Name '函数(FC)' 被静默忽略，FC 分组可能没被选中",
+          "句柄随每次建节点重排，缓存句柄会失效"
+        ],
+        "env_perms": [
+          "PowerShell 5.1 + Add-Type",
+          "纯 ASCII 源码"
+        ],
+        "failure_impact": "命令发到错误节点 → 静默无响应或产生孤儿 .FC / 未注册节点",
+        "mitigations": [
+          "需要按名选中时用 msg-open-node -SelectOnly",
+          "不要复用旧句柄",
+          "发命令后立刻按名复核树"
+        ]
+      },
+      "evidence": "源码 param 只有 -handle/-cmd；本次 -Name '程序块' 被忽略但 0x809A 仍生效",
+      "bundled_path": "tools/SelectNode.ps1"
+    },
+    {
+      "id": "autoshop-msg-export-table.ps1",
+      "path": "v3_tools/autoshop-msg-export-table.ps1",
+      "category": "table",
+      "usage": "直接执行",
+      "order": [
+        "S5",
+        "X"
+      ],
+      "purpose": "向已打开表格的网格投递 WM_CONTEXTMENU → 点导出行 → 填另存为路径 → 确认 → 转存 CSV",
+      "scenario": "取表格模板、回导验证导入结果；本次识别关态写 .gvt 被读成空表",
+      "steps": [
+        "定位 view/grid hwnd",
+        "发 WM_CONTEXTMENU，量测弹出菜单高度（632/476/512）",
+        "按 +394 点击导出行",
+        "在文件对话框里区分地址栏 ComboBox 与文件名 innerEdit，写入路径并回读",
+        "按保存，检查结果框「导出数据成功！」",
+        "4.12/4.11 会另写 _new.csv（UTF-16LE+TAB），自动去候选目录搜并转存"
+      ],
+      "params": [
+        {
+          "name": "-Block",
+          "required": true,
+          "desc": "已打开视图的标题，如 变量表 / GVL_SYS"
+        },
+        {
+          "name": "-Csv",
+          "required": true,
+          "desc": "目标 CSV 全路径"
+        },
+        {
+          "name": "-RowOffsetX/-RowOffsetY",
+          "required": false,
+          "desc": "弹出菜单内点击偏移，默认 100/394"
+        },
+        {
+          "name": "-KnownHeights",
+          "required": false,
+          "desc": "量测过的菜单高度，默认 @(632,476)"
+        },
+        {
+          "name": "-HTol",
+          "required": false,
+          "desc": "高度容差，默认 12"
+        },
+        {
+          "name": "-KeepTarget",
+          "required": false,
+          "desc": "测试用：保留已存在目标以触发覆盖提示"
+        }
+      ],
+      "deps": [
+        "msg-ensure",
+        "MSAA",
+        "文件对话框 cid 差异处理"
+      ],
+      "exit_codes": "输出 RESULT: wrote 'xxx.csv' N B",
+      "pitfalls": {
+        "prerequisites": [
+          "目标表视图已打开且为活动视图",
+          "无模态框"
+        ],
+        "error_prone": [
+          "填到地址栏 ComboBox 会让「保存」完全无效，必须填带 innerEdit 且无 Address Band 祖先的那个",
+          "菜单高度不在已知布局会拒绝点击",
+          "目标文件已存在会弹覆盖确认"
+        ],
+        "env_perms": [
+          "会置顶（G2）",
+          "DPI 影响菜单行偏移"
+        ],
+        "failure_impact": "导出旧内容或空表 → 误判导入成功；残留结果框吞掉后续命令",
+        "mitigations": [
+          "导出后按字节数与行数核对（74 B 表头 = 空表）",
+          "回导文件名带 _new.csv 时按前 2 字节判编码"
+        ]
+      },
+      "evidence": "目标工程关态写表后导出 74 B（空）；界面导入后回导 2017 B（13 行+展开行）",
+      "bundled_path": "tools/autoshop-msg-export-table.ps1"
+    },
+    {
+      "id": "autoshop-msg-import-table.ps1",
+      "path": "v3_tools/autoshop-msg-import-table.ps1",
+      "category": "table",
+      "usage": "直接执行",
+      "order": [
+        "S5"
+      ],
+      "purpose": "纯消息把整表 GBK CSV 导入已打开的表格视图，并保存该视图",
+      "scenario": "变量表 13 行全类型、FB 接口 3 行 BOOL 的正式写入通道",
+      "steps": [
+        "WM_CONTEXTMENU → 按量测高度选导入行（+420 / +456）",
+        "文件对话框填路径并回读",
+        "按打开 → 仅当确认框正文真的提到清空表格才按确定",
+        "检查结果框失败计数",
+        "向主框投递 save id 保存视图并核对标题脏标记消失"
+      ],
+      "params": [
+        {
+          "name": "-Block",
+          "required": true,
+          "desc": "已打开视图标题"
+        },
+        {
+          "name": "-Csv",
+          "required": true,
+          "desc": "整表 CSV，必须 GBK 编码"
+        },
+        {
+          "name": "-RowOffsetX/-RowOffsetY",
+          "required": false,
+          "desc": "默认 100/420"
+        },
+        {
+          "name": "-KnownHeights",
+          "required": false,
+          "desc": "默认 @(632,476)"
+        },
+        {
+          "name": "-HTol",
+          "required": false,
+          "desc": "默认 40"
+        },
+        {
+          "name": "-CloseView",
+          "required": false,
+          "desc": "导入后关闭视图；默认保留"
+        }
+      ],
+      "deps": [
+        "msg-ensure",
+        "CSV 表头必须与表一致",
+        "文件对话框 cid 识别"
+      ],
+      "exit_codes": "输出「导入数据成功！」+ saved - caption ...",
+      "pitfalls": {
+        "prerequisites": [
+          "视图已打开",
+          "CSV 存在且 GBK",
+          "无残留模态框"
+        ],
+        "error_prone": [
+          "★ 会清空整表且不可撤销，务必先导出备份",
+          "CSV 表头列数/列名错会整表导入失败",
+          "文件不存在时脚本 fail-fast，避免驱动出模态框僵尸进程",
+          "FB 接口表菜单高度是 512（导入行 +456），与 GVL 632 不同"
+        ],
+        "env_perms": [
+          "会置顶（G2）",
+          "PowerShell 5.1",
+          "CSV 编码：4.11 导出还会写 UTF-16LE 的 _new.csv，导入要用 GBK 那份"
+        ],
+        "failure_impact": "整表被清空且不可撤销；导入失败残留确认框会卡住后续命令",
+        "mitigations": [
+          "先 msg-export-table 留底",
+          "导入后立刻回导核对行数与类型列",
+          "不认识的确认框只取消"
+        ]
+      },
+      "evidence": "副本 4 行（BOOL/IP/BYTE/联合体）与真工程 13 行、FB 接口 3 行均导入成功",
+      "bundled_path": "tools/autoshop-msg-import-table.ps1"
+    },
+    {
+      "id": "autoshop-read-gvl-disk.ps1",
+      "path": "v3_tools/autoshop-read-gvl-disk.ps1",
+      "category": "table",
+      "usage": "直接执行",
+      "order": [
+        "X"
+      ],
+      "purpose": "纯磁盘解析 .gvt，输出与界面导出逐字节一致的 CSV",
+      "scenario": "关态校验写入器输出；本次用它发现 .gvt 格式不被接受",
+      "steps": [
+        "读 217 B 头与 u32 变量数",
+        "尝试多种 pad/tail12 布局变体，要求恰好消耗到 EOF 且行数等于声明数",
+        "解析类型码与描述符（0x40/0x80/0x800/0x100）",
+        "展开结构体/数组/DUT 成员行",
+        "输出 GBK CSV + UTF-8 副本"
+      ],
+      "params": [
+        {
+          "name": "-ProjectDir",
+          "required": true,
+          "desc": "工程目录"
+        },
+        {
+          "name": "-OutDir",
+          "required": true,
+          "desc": "CSV 输出目录"
+        },
+        {
+          "name": "-Only",
+          "required": false,
+          "desc": "只处理指定表"
+        },
+        {
+          "name": "-Quiet",
+          "required": false,
+          "desc": "静默"
+        },
+        {
+          "name": "-Dump",
+          "required": false,
+          "desc": "诊断：dump 名称含该子串的记录"
+        }
+      ],
+      "deps": [
+        "PowerShell 5.1 + GBK 编码 936",
+        "不需要 AutoShop"
+      ],
+      "exit_codes": "输出 vars=N pad=... enc=... 或警告",
+      "pitfalls": {
+        "prerequisites": [
+          "工程未被软件独占锁（建议关闭后读）"
+        ],
+        "error_prone": [
+          "★ 不认识 0x1000(IP)/0x2000(BYTE)/0x4000(ENUM)，对含这些码的表报 no layout variant parses this container to EOF",
+          "带软元件地址的表布局不同，工具主动拒绝",
+          "会把 .fbi 误扫并提示不同记录形状"
+        ],
+        "env_perms": [
+          "纯 G0，最安全",
+          "GBK 编码支持"
+        ],
+        "failure_impact": "拒读不等于文件损坏，但会失去一条校验通道；误信空 CSV 会误判",
+        "mitigations": [
+          "以界面导出 CSV 为权威",
+          "自建解析器按已知描述符长度兜底",
+          "配合 autoshop-mcp-0.4.0 的 project_inspect 交叉验证"
+        ]
+      },
+      "evidence": "软件写出的 465 B 能读（仅 unknown code 警告）；写入器生成的 1041 B 拒读",
+      "bundled_path": "tools/autoshop-read-gvl-disk.ps1"
+    },
+    {
+      "id": "autoshop-read-structs-disk.ps1",
+      "path": "v3_tools/autoshop-read-structs-disk.ps1",
+      "category": "table",
+      "usage": "直接执行",
+      "order": [
+        "X"
+      ],
+      "purpose": "纯磁盘读 .stru 结构体成员表并输出 CSV",
+      "scenario": "校验 struwrite.py 生成的成员与类型码",
+      "steps": [
+        "读 217 B 头 + 名称 + 0x40 + u32 BE 成员数",
+        "逐条解析 typeLen/typeName/flags/name/comment",
+        "展开嵌套结构体成员"
+      ],
+      "params": [
+        {
+          "name": "-ProjectDir",
+          "required": true,
+          "desc": "工程目录"
+        },
+        {
+          "name": "-OutDir",
+          "required": true,
+          "desc": "输出目录"
+        },
+        {
+          "name": "-Only",
+          "required": false,
+          "desc": "只处理指定表"
+        },
+        {
+          "name": "-Quiet",
+          "required": false,
+          "desc": "静默"
+        }
+      ],
+      "deps": [
+        "PowerShell 5.1 + GBK",
+        "G0"
+      ],
+      "exit_codes": "输出 N declared + M expanded row(s)",
+      "pitfalls": {
+        "prerequisites": [
+          "软件关闭后读最稳"
+        ],
+        "error_prone": [
+          "只认识 1/4/0x10/0x20/0x40/0x800 等 flags；对 0x02/0x08 报 unknown flag",
+          "STRING<n> 与嵌套结构体在本写入器语料中未验证"
+        ],
+        "env_perms": [
+          "纯 G0"
+        ],
+        "failure_impact": "警告不代表文件坏，但成员类型码写错会让软件显示错误类型",
+        "mitigations": [
+          "用 30 个真实 .stru 校准：BOOL=1 INT=4 DINT=0x10 REAL=0x20",
+          "去掉未验证的 BYTE/TIME 成员"
+        ]
+      },
+      "evidence": "校正 DINT=0x0010 后，ST_StartStop 6 declared + 0 warnings 通过",
+      "bundled_path": "tools/autoshop-read-structs-disk.ps1"
+    },
+    {
+      "id": "autoshop-read-pou-disk.ps1",
+      "path": "v3_tools/autoshop-read-pou-disk.ps1",
+      "category": "table",
+      "usage": "直接执行",
+      "order": [
+        "X"
+      ],
+      "purpose": "纯磁盘读 FB/FC/程序块的接口区，输出 CSV；正文为 6.x 密文只读不出",
+      "scenario": "校验 fbwrite.py 写入的 FB/FC 接口变量",
+      "steps": [
+        "索引 .stru 与库类型",
+        "解析 217 B 头后的接口记录",
+        "按类别 IN/OUT/INOUT/VAR 与类型码输出",
+        "正文节标记 NO-CODE（容器 6.x）"
+      ],
+      "params": [
+        {
+          "name": "-ProjectDir",
+          "required": true,
+          "desc": "工程目录"
+        },
+        {
+          "name": "-OutDir",
+          "required": true,
+          "desc": "输出目录"
+        },
+        {
+          "name": "-Only",
+          "required": false,
+          "desc": "只处理指定块"
+        },
+        {
+          "name": "-Dump",
+          "required": false,
+          "desc": "诊断 dump"
+        },
+        {
+          "name": "-Quiet",
+          "required": false,
+          "desc": "静默"
+        }
+      ],
+      "deps": [
+        "PowerShell 5.1 + GBK",
+        "G0"
+      ],
+      "exit_codes": "输出 fb/fc/program 行与 NO-CODE 说明",
+      "pitfalls": {
+        "prerequisites": [
+          "软件关闭"
+        ],
+        "error_prone": [
+          "★ 对「类型名写在类型码之前」的结构体成员记录会误解析，报 unknown type code 0x5F54530C",
+          "正文是密文，工具明确不提供读写"
+        ],
+        "env_perms": [
+          "纯 G0"
+        ],
+        "failure_impact": "误报不代表接口一定错；但结构体接口变量确实可能被软件读坏",
+        "mitigations": [
+          "FB 接口避免放结构体类型变量，改用变量表中的结构体类型变量",
+          "正文一律走 write-block"
+        ]
+      },
+      "evidence": "FC_Scale 6 vars 正确解析；FB_StartStop 的 stData 报 unknown type code，后证实类型名损坏",
+      "bundled_path": "tools/autoshop-read-pou-disk.ps1"
+    },
+    {
+      "id": "autoshop-read-fbinst-disk.ps1",
+      "path": "v3_tools/autoshop-read-fbinst-disk.ps1",
+      "category": "table",
+      "usage": "直接执行",
+      "order": [
+        "X"
+      ],
+      "purpose": "纯磁盘读 功能块实例.fbi，输出实例 CSV",
+      "scenario": "校验 fbiwrite.py 写入的 instStartStop",
+      "steps": [
+        "解析 217 B 头 + u32 实例数",
+        "逐条读实例名、FB 类型名、分配 ID",
+        "展开实例成员行"
+      ],
+      "params": [
+        {
+          "name": "-ProjectDir",
+          "required": true,
+          "desc": "工程目录"
+        },
+        {
+          "name": "-OutDir",
+          "required": true,
+          "desc": "输出目录"
+        },
+        {
+          "name": "-Quiet",
+          "required": false,
+          "desc": "静默"
+        }
+      ],
+      "deps": [
+        "PowerShell 5.1 + GBK",
+        "G0"
+      ],
+      "exit_codes": "输出 instances: N / rows: M",
+      "pitfalls": {
+        "prerequisites": [
+          "软件关闭"
+        ],
+        "error_prone": [
+          ".fbi 记录形状与 .gvt 不同，read-gvl-disk 会误扫并拒绝",
+          "分配 ID 建议取不冲突值（0x3000+），软件会按需重排"
+        ],
+        "env_perms": [
+          "纯 G0"
+        ],
+        "failure_impact": "实例未注册则 SBR 调用报未定义",
+        "mitigations": [
+          "编译 0 错误即最终判据",
+          "实例名与 FB 类型名按字节核对"
+        ]
+      },
+      "evidence": "instances: 1 / fb types: 1 / rows: 5，instStartStop : FB_StartStop",
+      "bundled_path": "tools/autoshop-read-fbinst-disk.ps1"
+    },
+    {
+      "id": "autoshop-write-block.ps1",
+      "path": "v3_tools/autoshop-write-block.ps1",
+      "category": "code",
+      "usage": "直接执行",
+      "order": [
+        "S6"
+      ],
+      "purpose": "向已打开 LiteST 块的 Scintilla 全量替换正文，回读校验并保存视图",
+      "scenario": "写 FB_StartStop / FC_Scale / SBR_Call / MAIN 四段正文及后续修正",
+      "steps": [
+        "按 -Block 找到 MDI 视图与 Scintilla hwnd",
+        "打印 BEFORE 内容",
+        "按 Channel 尝试写入（V4.11.0.5 实测 WmRaw 生效，UIA ValuePattern 不支持）",
+        "回读比对 MATCHES",
+        "投递 Ctrl+S 保存所有视图并确认标题脏标记消失"
+      ],
+      "params": [
+        {
+          "name": "-Block",
+          "required": true,
+          "desc": "视图标题中的块名"
+        },
+        {
+          "name": "-TextFile",
+          "required": true,
+          "desc": "UTF-8 文件，内容为全量新正文"
+        },
+        {
+          "name": "-Channel",
+          "required": false,
+          "desc": "ValidateSet Try/WmRaw/WmPlain/UiaRaw/UiaPlain，默认 Try"
+        },
+        {
+          "name": "-OpenWaitMs",
+          "required": false,
+          "desc": "默认 900"
+        }
+      ],
+      "deps": [
+        "autoshop-shared.ps1",
+        "Scintilla 编辑区（LD 块没有）",
+        "msg-press-save 内部调用"
+      ],
+      "exit_codes": "输出 MATCHES=True / CHANNEL WORKS / done: written AND saved",
+      "pitfalls": {
+        "prerequisites": [
+          "块视图已打开",
+          "语言为 LiteST（有 Scintilla）",
+          "UTF-8 文本文件存在"
+        ],
+        "error_prone": [
+          "★ 是全量替换，不是追加；写前先 read-block 或导出留底",
+          "LD 块无 Scintilla，工具会报「是另一个同名节点」",
+          "V4.11.0.5 的 UIA ValuePattern 不支持，必须走 WM_SETTEXT raw 通道",
+          "写入后若不保存，关闭视图即丢失"
+        ],
+        "env_perms": [
+          "PowerShell 5.1",
+          "UTF-8 配对编码（中文正文已验证 1379 字）"
+        ],
+        "failure_impact": "正文丢失或被写进错误块；未保存则磁盘不变但界面脏",
+        "mitigations": [
+          "每次核对 BEFORE 内容与 MATCHES=True",
+          "写完确认 done: written AND saved",
+          "同名块先用 msg-open-node 明确打开"
+        ]
+      },
+      "evidence": "四块均 MATCHES=True；修正轮次 FB 137→172 chars、SBR 141→143 chars",
+      "bundled_path": "tools/autoshop-write-block.ps1"
+    },
+    {
+      "id": "autoshop-press-f7.ps1",
+      "path": "v3_tools/autoshop-press-f7.ps1",
+      "category": "code",
+      "usage": "直接执行",
+      "order": [
+        "S7"
+      ],
+      "purpose": "AttachThreadInput 强前台后，沿焦点链（活动视图→MDIClient→子框架→主框）投递 VK_F7 触发全部编译",
+      "scenario": "每轮修正后重新编译",
+      "steps": [
+        "定位主框/MDIClient/活动视图/子框架",
+        "AttachThreadInput + BringWindowToTop + SetForegroundWindow",
+        "PostMessage WM_KEYDOWN/UP VK_F7=0x76（scan=0x41）到四个 hwnd",
+        "可选按 -VerifySec 轮询产物变化，无响应自动重发"
+      ],
+      "params": [
+        {
+          "name": "-ProjectDir",
+          "required": false,
+          "desc": "工程目录，用于产物比对；默认空"
+        },
+        {
+          "name": "-VerifySec",
+          "required": false,
+          "desc": "产物验证等待秒数，默认 0；本次用 10~25"
+        },
+        {
+          "name": "-Retries",
+          "required": false,
+          "desc": "重发次数，默认 2"
+        }
+      ],
+      "deps": [
+        "user32.dll P/Invoke",
+        "AutoShop 前台",
+        "无障碍 UIPI 允许"
+      ],
+      "exit_codes": "输出 VERIFIED ... 或 NOT VERIFIED artifacts unchanged（exit 3）",
+      "pitfalls": {
+        "prerequisites": [
+          "AutoShop 运行且工程已打开",
+          "无模态框"
+        ],
+        "error_prone": [
+          "★ 本工程首次编译无基线产物，-VerifySec 产物比对必然误报 NOT VERIFIED，但编译其实已跑",
+          "F7 偶发不生效 = 前台锁被拒，脚本内置重发",
+          "WM_COMMAND 0x80E0/0x80E1 实测完全无效，别改回去"
+        ],
+        "env_perms": [
+          "G2 强置顶 1~3 秒（用户已授权编译置顶）",
+          "PowerShell 5.1 + Add-Type"
+        ],
+        "failure_impact": "误报会被误判为编译失败；真实失败时 Temp 被清空、无新 rst",
+        "mitigations": [
+          "以 read-output 的「统计 - (N)错误」与 compile-report 为权威",
+          "产物比对只在有基线后使用"
+        ]
+      },
+      "evidence": "副本 VERIFIED on attempt 1；目标工程首轮误报、最终轮 VERIFIED on attempt 1",
+      "bundled_path": "tools/autoshop-press-f7.ps1"
+    },
+    {
+      "id": "autoshop-read-output.ps1",
+      "path": "v3_tools/autoshop-read-output.ps1",
+      "category": "code",
+      "usage": "直接执行",
+      "order": [
+        "S7"
+      ],
+      "purpose": "在 32 位 SysWOW64 PowerShell 中 SendMessage LB_GETTEXT + ReadProcessMemory 解引用，读自绘输出窗格",
+      "scenario": "编译结果权威判据；预处理/地址分配阶段的错误只在这里出现",
+      "steps": [
+        "自举 32 位 PowerShell",
+        "枚举输出窗 ListBox 行",
+        "-Wait 时按「开始编译」时间戳变化识别新一轮",
+        "解析 statistics 行得到 errors/warnings",
+        "输出 VERDICT"
+      ],
+      "params": [
+        {
+          "name": "-Wait",
+          "required": false,
+          "desc": "轮询等待新一轮编译开始并结束"
+        },
+        {
+          "name": "-TimeoutSec",
+          "required": false,
+          "desc": "默认 90"
+        },
+        {
+          "name": "-Raw",
+          "required": false,
+          "desc": "输出原始行"
+        }
+      ],
+      "deps": [
+        "SysWOW64 PowerShell",
+        "ReadProcessMemory",
+        "自绘 ListBox owner-data"
+      ],
+      "exit_codes": "输出 errors=N warnings=M / VERDICT: OUTPUT-CLEAN 或 OUTPUT-HAS-ERRORS",
+      "pitfalls": {
+        "prerequisites": [
+          "编译已触发并结束",
+          "输出窗格存在"
+        ],
+        "error_prone": [
+          "★ 判定权威是「统计 - (N)错误」行的 N，不要数「错误」关键词（统计行自含该词会误判）",
+          "窗格旧内容残留，别按行数判断新一轮",
+          "64 位进程直接 LB_GETTEXT 指针失效"
+        ],
+        "env_perms": [
+          "必须 32 位；脚本自动自举",
+          "PowerShell 5.1"
+        ],
+        "failure_impact": "读不到诊断会把失败当成功；.rst 不含预处理/地址分配阶段错误",
+        "mitigations": [
+          "与 compile-report 双通道交叉",
+          "必要时 Start-Sleep 3 等编译完成后再读"
+        ]
+      },
+      "evidence": "三轮分别报 1 错误（FB 类型名）、1 错误（需加 ::）、最终 errors=0 warnings=0 OUTPUT-CLEAN",
+      "bundled_path": "tools/autoshop-read-output.ps1"
+    },
+    {
+      "id": "autoshop-compile-report.ps1",
+      "path": "v3_tools/autoshop-compile-report.ps1",
+      "category": "code",
+      "usage": "直接执行",
+      "order": [
+        "S7"
+      ],
+      "purpose": "读 STTemp/*.rst 与 Temp 产物签名，输出逐块编译结果",
+      "scenario": "编译结果第二判据",
+      "steps": [
+        "读每个 .rst：Success! 或 行,列,错误",
+        "检查 stprog.o / il_log.log 时间戳与新鲜度",
+        "汇总 fresh .rst 列表与 VERDICT"
+      ],
+      "params": [
+        {
+          "name": "-ProjectDir",
+          "required": true,
+          "desc": "工程目录"
+        },
+        {
+          "name": "-Wait",
+          "required": false,
+          "desc": "轮询直到产物变化"
+        },
+        {
+          "name": "-TimeoutSec",
+          "required": false,
+          "desc": "默认 90"
+        },
+        {
+          "name": "-FreshMaxAgeSec",
+          "required": false,
+          "desc": "产物新鲜度阈值，默认 600"
+        }
+      ],
+      "deps": [
+        "STTemp/ 与 Temp/ 目录",
+        "纯 G0"
+      ],
+      "exit_codes": "输出 CLEAN <block>.rst : Success! / VERDICT: CLEAN",
+      "pitfalls": {
+        "prerequisites": [
+          "工程已成功编译过至少一次"
+        ],
+        "error_prone": [
+          "未实例化的 FB/FC 不参与编译（无 rst）",
+          "编译失败时 Temp 被清空，报告 NO-FRESH-ARTIFACT",
+          "rst 行号是 IL 中间码行号，与源码行号不同"
+        ],
+        "env_perms": [
+          "纯 G0"
+        ],
+        "failure_impact": "只靠 rst 会漏掉预处理/地址分配阶段的错误",
+        "mitigations": [
+          "始终与 read-output 并用",
+          "首次编译前先清理旧 STTemp/Temp 残留以免误判"
+        ]
+      },
+      "evidence": "最终 CLEAN MAIN.rst / SBR_001.rst / SBR_CALL.rst，stprog.o 126672 B",
+      "bundled_path": "tools/autoshop-compile-report.ps1"
+    },
+    {
+      "id": "autoshopctl.exe",
+      "path": "v001_bin/autoshopctl.exe",
+      "category": "msg",
+      "usage": "直接执行",
+      "order": [
+        "S0",
+        "S2",
+        "X"
+      ],
+      "purpose": "窗口消息控制工具；本次用 status/dialogs/cmd/dialogfill 四个动词",
+      "scenario": "检查弹窗、发 0x809A 插入中断子程序、填写新建对话框",
+      "steps": [
+        "dialogs 枚举可见 #32770 及控件",
+        "cmd 0x809A tree 向工程树投递命令",
+        "dialogfill 新建 2816=... 3022=1 --ok 填名称与语言"
+      ],
+      "params": [
+        {
+          "name": "verbs",
+          "required": true,
+          "desc": "status / commands / cmd <name|hexid> [tree] / dialogs / dialogfill <titlePart> id=val ... [--ok|--cancel|--click id] [--wait s] / compile [--one] [--wait N] / st / stwrite --text|--file / newfc <name> [st|ld]"
+        },
+        {
+          "name": "cmd",
+          "required": false,
+          "desc": "第二参数 tree 表示发给工程树而非主框"
+        },
+        {
+          "name": "dialogfill",
+          "required": false,
+          "desc": "可多个 id=val；本次 2816=INT_Test 3022=1"
+        }
+      ],
+      "deps": [
+        ".NET 4.x 编译的 Win32 工具",
+        "源码 src/AutoShopCtl.cs 可一行重编译"
+      ],
+      "exit_codes": "0 正常；dialog not found 返回 1",
+      "pitfalls": {
+        "prerequisites": [
+          "AutoShop 运行",
+          "目标窗口/对话框存在"
+        ],
+        "error_prone": [
+          "★ 路由规则：主菜单类命令发主框；右键类（新建/打开/删除节点）必须发给 SysTreeView32 且先选中目标节点",
+          "compile verb 的 WM_COMMAND 触发与 STTemp 不存在时的崩溃 bug 已在实机复验报告记录，本次未用",
+          "bash 传 Windows 路径会被转正斜杠"
+        ],
+        "env_perms": [
+          "32 位进程读窗格",
+          "凡带 Windows 路径一律用 PowerShell 工具执行"
+        ],
+        "failure_impact": "命令静默无响应或发到错误窗口；弹窗未清会吞掉后续所有消息",
+        "mitigations": [
+          "先 dialogs 空=干净",
+          "不确定命令 ID 时用 commands 查，不猜",
+          "路径用单引号 + PowerShell"
+        ]
+      },
+      "evidence": "dialogs 发现「打开工程失败」框；cmd 0x809A tree 弹出新建对话框；dialogfill 得到 INT_INT_Test",
+      "bundled_path": "bin/autoshopctl.exe"
+    },
+    {
+      "id": "click_btn.ps1",
+      "path": "v001_scripts/click_btn.ps1",
+      "category": "msg",
+      "usage": "直接执行",
+      "order": [
+        "S2",
+        "S3"
+      ],
+      "purpose": "按按钮文本向 AutoShop 消息框投递点击（PostMessage）",
+      "scenario": "清理失败打开后残留的「打开工程失败！」确定框",
+      "steps": [
+        "枚举可见 #32770",
+        "按文本匹配按钮",
+        "PostMessage BM_CLICK 等价消息"
+      ],
+      "params": [
+        {
+          "name": "-btn",
+          "required": false,
+          "desc": "按钮文本，默认 确定；可用 否 / 是"
+        }
+      ],
+      "deps": [
+        "Add-Type 内联 C#",
+        "PowerShell 5.1"
+      ],
+      "exit_codes": "输出 clicked 确定 on N button(s)",
+      "pitfalls": {
+        "prerequisites": [
+          "目标对话框可见"
+        ],
+        "error_prone": [
+          "不认识的对话框不要乱按（IRON-RULES：只按「是否保存→是」，其余取消/中止）",
+          "堆叠弹窗需循环清理"
+        ],
+        "env_perms": [
+          "PowerShell 5.1",
+          "纯消息，不占鼠标"
+        ],
+        "failure_impact": "残留模态框会让后续所有消息注入静默失效",
+        "mitigations": [
+          "清理后再跑一次 dialogs 确认为空"
+        ]
+      },
+      "evidence": "两次失败打开后各点掉 1 个确定框，随后 autoshopctl dialogs 空 / main frame not found",
+      "bundled_path": "tools/click_btn.ps1"
+    },
+    {
+      "id": "只读核查未执行清单",
+      "path": "多个",
+      "category": "readonly",
+      "usage": "只读核查",
+      "order": [
+        "X"
+      ],
+      "purpose": "本次读过源码/参数但未实际调用，列出以免与「已使用」混淆",
+      "scenario": "选型与排错阶段",
+      "steps": [
+        "grep/head/Grep 读取，未执行"
+      ],
+      "params": [
+        {
+          "name": "—",
+          "required": false,
+          "desc": "—"
+        }
+      ],
+      "deps": [
+        "—"
+      ],
+      "exit_codes": "—",
+      "pitfalls": {
+        "prerequisites": [
+          "—"
+        ],
+        "error_prone": [
+          "不要把「读过」当成「验证过」",
+          "autoshop-set-pane.ps1 是真实鼠标拖动，本次明确禁用",
+          "autoshop-check-compile.ps1 的 WM_COMMAND 触发段已标注无效",
+          "autoshop-new-project-disk.ps1 需要有效 .hcpp 模板，本机缺失"
+        ],
+        "env_perms": [
+          "—"
+        ],
+        "failure_impact": "—",
+        "mitigations": [
+          "单列一节，不计入已使用脚本数"
+        ]
+      },
+      "evidence": "核查对象：autoshop-check-compile.ps1、autoshop-new-project-disk.ps1、autoshop-set-pane.ps1、autoshop-msg-close-all.ps1、autoshop-fill-newdialog.ps1、autoshop-read-block.ps1",
+      "bundled_path": "—（见该条目的 evidence 列表）"
+    }
+  ],
+  "pipeline_ui_legacy": [
+    {
+      "stage": "S0",
+      "name": "前置与备份",
+      "scripts": [
+        "tasklist/stat/cp",
+        "autoshopctl.exe"
+      ],
+      "gate": "AutoShop 未运行；工程外整目录备份完成"
+    },
+    {
+      "stage": "S1",
+      "name": "安全打开",
+      "scripts": [
+        "open-project-safe.ps1"
+      ],
+      "gate": "标题指向目标工程；.hcp 字节不变"
+    },
+    {
+      "stage": "S2",
+      "name": "建节点",
+      "scripts": [
+        "create-nodes.ps1",
+        "autoshop-msg-create-node.ps1",
+        "autoshopctl.exe",
+        "dialogfill",
+        "SelectNode.ps1",
+        "click_btn.ps1",
+        "autoshop-msg-press-save.ps1"
+      ],
+      "gate": "树里能按名选中；容器文件落盘；保存后 .hcp 记录数增加"
+    },
+    {
+      "stage": "S3",
+      "name": "显式保存并关闭",
+      "scripts": [
+        "autoshop-msg-press-save.ps1"
+      ],
+      "gate": "所有视图无 * 脏标记；进程退出；.hcp 尺寸不变"
+    },
+    {
+      "stage": "S4",
+      "name": "表格内容准备",
+      "scripts": [
+        "autoshop-read-gvl-disk.ps1",
+        "autoshop-read-structs-disk.ps1",
+        "autoshop-read-pou-disk.ps1",
+        "autoshop-read-fbinst-disk.ps1"
+      ],
+      "gate": "表格内容一律在 S5 界面导入（软件自己写容器并同步索引）；本阶段用四套磁盘读取器核对基线"
+    },
+    {
+      "stage": "S5",
+      "name": "二次打开与表格导入",
+      "scripts": [
+        "open-project-safe.ps1",
+        "autoshop-msg-open-node.ps1",
+        "autoshop-msg-export-table.ps1",
+        "autoshop-msg-import-table.ps1"
+      ],
+      "gate": "回导 CSV 行数与类型列正确"
+    },
+    {
+      "stage": "S6",
+      "name": "写四段正文",
+      "scripts": [
+        "autoshop-msg-open-node.ps1",
+        "autoshop-write-block.ps1"
+      ],
+      "gate": "逐块 read-back MATCHES=True 且已保存"
+    },
+    {
+      "stage": "S7",
+      "name": "编译与判读",
+      "scripts": [
+        "autoshop-msg-press-save.ps1",
+        "autoshop-press-f7.ps1",
+        "autoshop-read-output.ps1",
+        "autoshop-compile-report.ps1"
+      ],
+      "gate": "统计 (0)错误 + rst Success! + OUTPUT-CLEAN"
+    },
+    {
+      "stage": "S8",
+      "name": "收尾",
+      "scripts": [
+        "autoshop-msg-press-save.ps1",
+        "autoshop-read-gvl-disk.ps1",
+        "autoshop-read-structs-disk.ps1",
+        "autoshop-read-pou-disk.ps1",
+        "autoshop-read-fbinst-disk.ps1"
+      ],
+      "gate": "进程 0、无弹窗、.hcp 前后尺寸一致"
+    },
+    {
+      "stage": "X",
+      "name": "全程穿插校验",
+      "scripts": [
+        "autoshop-read-gvl-disk.ps1",
+        "autoshop-read-structs-disk.ps1",
+        "autoshop-read-pou-disk.ps1",
+        "autoshop-read-fbinst-disk.ps1",
+        "autoshop-list-views.ps1"
+      ],
+      "gate": "校验失败即回滚到检查点"
+    }
+  ],
+  "pipeline_note": "标准工作流（2026-12-03 起）：建节点与写正文已支持关态完成，界面窗口期只留给『打开 → 编译 → 判读』。旧的开态流水线保留在 pipeline_ui_legacy，仅作兜底与历史参考。每阶段 ask 字段 = 进入该阶段前必须向用户取得的确认。"
+}

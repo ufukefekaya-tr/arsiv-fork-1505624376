@@ -1,0 +1,11 @@
+# 临时文件与本地缓存
+*.tmp
+*.bak
+*.log
+*.user
+.DS_Store
+Thumbs.db
+Temp/
+STTemp/
+_verify_*/
+scratch/

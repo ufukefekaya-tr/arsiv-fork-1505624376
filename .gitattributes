@@ -1,0 +1,27 @@
+# Keep all AutoShop binary containers and executables byte-exact (never apply CRLF conversion)
+*.hcp binary
+*.hcpp binary
+*.gvt binary
+*.gdt binary
+*.gdtx binary
+*.stru binary
+*.enum binary
+*.fbi binary
+*.fci binary
+*.ST binary
+*.LD binary
+*.FB binary
+*.FC binary
+*.exe binary
+*.dll binary
+*.data binary
+*.cfg binary
+*.dat binary
+*.svt binary
+*.vid binary
+*.mon binary
+*.libtemp binary
+*.foid binary
+*.ecgvt binary
+*.eIPgvt binary
+*.sdt binary
