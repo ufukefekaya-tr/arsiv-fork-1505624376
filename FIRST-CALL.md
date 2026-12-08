@@ -21,6 +21,10 @@
    - **`gvl` 第 1 行必须是基本类型**（`BOOL` / `INT` / `DINT` / `REAL` / `IP` / `BYTE`），不能把结构体/枚举/数组/STRING 放第 1 行，否则软件读成空表！
    - **ST 正文在 FB/SBR 里引用全局变量要加 `::`**（如 `::xSysReady`、`OUT_iSum => ::iSumResult`），否则编译报「全局变量使用需加::符号」。
    - **编译前必须先问用户**，获得明确同意后再调 `autoshop_compile`（`confirm=true, user_approved=true`）。
+   - **LD 梯形图调用功能块（FB）的 `En` 使能规则（必看！）**：
+     - AutoShop 梯形图中功能块的使能接口**固定为 `En`**（右侧固定为 `ENO`），由功能块**左侧触点能流直接驱动**（如 `{"op":"LD","arg":"M8000"}` 或 `{"op":"LD","arg":"xEnable"}`）；
+     - LD 调用自定义 FB 必须用 **`"op": "CALL_FB"`**（传 `fb` 类型名 + `inst` 实例名），`nin`/`nout`/`vals`/`pins` **只列自定义 `VAR_INPUT`/`VAR_OUTPUT` 接口**，**严禁把 `En`/`ENO` 放进 `vals`/`pins` 或在 FB `interface` 中声明 `En`/`ENO`**；
+     - ST 调用自定义 FB 同样只传自定义接口变量（如 `fbMotor1(IN_xStart := xStart, OUT_xRun => xRun);`），不要额外传 `En := TRUE`（否则报「函数调用中参数过多」）。
 
 ---
 
@@ -201,7 +205,22 @@
         "file": "SBR_Dev01_LdLogic.LD",
         "networks": [
           {
-            "comment": "带多引脚功能块(CLDBlock)与触点比较示例",
+            "comment": "LD 调用自定义 FB：左侧触点驱动固定使能引脚 En，CALL_FB 只写自定义输入/输出引脚",
+            "items": [
+              { "op": "LD", "arg": "M8000" },
+              {
+                "op": "CALL_FB",
+                "fb": "FB_LdStartStop",
+                "inst": "fbMotor1",
+                "nin": 2,
+                "nout": 2,
+                "vals": ["M0", "M1", "M2", "M3"],
+                "pins": ["IN_xStart", "IN_xStop", "OUT_xRun", "OUT_ErrFault"]
+              }
+            ]
+          },
+          {
+            "comment": "带内置多引脚功能块(CLDBlock)与触点比较示例（En 同样由左侧触点驱动）",
             "items": [
               { "op": "LD=", "arg": "D0 K1" },
               { "op": "BLOCK", "name": "TONR", "nin": 2, "nout": 2, "vals": ["K1000", "M1", "M2", "D10"], "pins": ["PT", "R", "Q", "ET"] }
@@ -243,6 +262,7 @@
 |---|---|---|
 | 看软件开没开、下一步干啥 | `autoshop_flow` | 只读，随时调 |
 | 看全部铁律 / 避坑 | `autoshop_rules` / `autoshop_pitfalls` | 只读 |
+| 查梯形图 11 大类指令写法与引脚 | `autoshop_doc`（`name="08-梯形图指令调用速查.md"`） | **写 LD 前必查**（含逻辑/运算/浮点/字符串/时钟/定时器 `DINT`/串口/以太网/OPCUA/MC 轴控/`CALL_FB`） |
 | 查数据类型 / 字节格式 / LiteST 语法 | `autoshop_formats` | 只读，自动返回 `docs/04` + `docs/05` |
 | 关态新建 Easy/H5U 工程 | `autoshop_newproject` | `confirm=true, open_approved=true` |
 | 保存并关闭 AutoShop | `autoshop_close` | `confirm=true`（铁律 G3，绝不跳过保存） |

@@ -43,13 +43,14 @@ class AutoshopMcp
 
     static readonly string Instructions =
         "AutoshopCtrl_MCP 是汇川 AutoShop V4.11.0.5（仅允许 Easy 系列与 H5U 系列）小型 PLC 工程自动化 MCP 能力包，自包含、无需 Python。" +
-        "首次接手请先调 autoshop_first_call（内含可直接照抄的 JSON 模板）与 autoshop_flow。\n" +
+        "首次接手请先调 autoshop_first_call（内含可直接照抄的 JSON 模板）与 autoshop_flow；写梯形图指令前请先调 autoshop_doc(name='08-梯形图指令调用速查.md') 查 11 大类实测指令写法（严禁瞎猜指令名或引脚顺序）。\n" +
         "标准工作流 W0~W4：\n" + FlowSteps + "\n" +
         "必守红线：\n" +
         "1) 机型限制：autoshop_newproject 只允许 Easy 系列和 H5U 系列，严禁 H3U/H2U 等；\n" +
         "2) 命名硬规（详见工程内 NamingConvention.md 或 docs/07-命名规范.md）：报警变量前缀用 Err（绝不用 x/xErr）；数组变量前缀按原元素数据类型写（布尔数组用 x，绝不用 a/arr）；autoshop_closedgen 建 SBR 子程序 name 必须以 SBR_ 开头（如 SBR_Dev00_Servo），建 INT 中断 name 必须以 INT_ 开头（如 INT_001）；\n" +
         "3) 关态写盘：写盘前 AutoShop 必须关闭（先走 autoshop_close）；gvl[0] 首行必须是基本类型（BOOL/INT/DINT/REAL/IP/BYTE）；ST 正文在 FB/SBR 内引用全局变量须加 ::；\n" +
-        "4) 安全门禁：绝不直启 AutoShop.exe；编译前必须先问用户再调 autoshop_compile（confirm=true, user_approved=true）。";
+        "4) LD 调用功能块（FB）的 En 规则：AutoShop 中梯形图调用 FB 块的使能引脚固定为 En（对应输出 ENO），由功能块左侧触点能流直接驱动（如 LD M8000 / LD xEnable）；调用自定义 FB 必须用 op='CALL_FB' 并传 fb（FB 类型名）与 inst（实例名），nin/nout/vals/pins 只列自定义 VAR_INPUT/VAR_OUTPUT 接口，严禁把 En/ENO 写进 vals/pins 或在 FB interface 中重复声明；\n" +
+        "5) 安全门禁：绝不直启 AutoShop.exe；编译前必须先问用户再调 autoshop_compile（confirm=true, user_approved=true）。";
 
     // ---------------------------------------------------------------- helpers
     static Dictionary<string, object> Obj(params object[] kv)
@@ -375,7 +376,7 @@ class AutoshopMcp
                 Obj("type", "object", "properties", Obj(
                     "projectDir", Obj("type", "string", "description", "工程目录绝对路径（含唯一 .hcp 与 .gvt；也可传 .hcp 路径）"),
                     "spec", Obj("type", "object", "properties", Obj(), "additionalProperties", true, "description",
-                        "{structs:[{name:'ST_X',members:[{name:'xRun',type:'BOOL',type_name:'',comment:''}]}], enums:[{name:'EN_X',members:[{name:'IDLE',value:'0'}]}], gvls:[{name:'GVL_Axis',vars:[{name:'xAxisEn',type:'BOOL',init:'OFF',retain:false,comment:''}]}], gvl:[{name:'xReady',type:'BOOL',init:'OFF',retain:false,comment:''}], fb_instances:[{name:'fbMotor1',type:'FB_LdStartStop',retain:false,comment:''}], fb_instances_mode:'replace|merge', soft_elems:[{addr:'M0',comment:'运行标志',name:''}], soft_elems_mode:'replace|merge', soft_elem_bits:[{bit:'D0.0',comment:'Bit0',word:'D0'}], soft_elem_bits_mode:'replace|merge', nodes:[{kind:'sbr|int|fb|fc|sbr_ld|int_ld|fb_ld|fc_ld|gvl',lang:'st|ld',name:'SBR_Dev00_Servo',interface:[{name:'IN_xEn',type:'BOOL',section:'input|output|inout|var',init:'',retain:false,comment:''}]}], bodies:[{file:'SBR_Dev00_Servo.ST',text:'...'}], ld_bodies:[{file:'SBR_LD_01.LD|FB_Ld.FB|FC_Ld.FC',networks:[{comment:'网络注释',items:[{op:'LD',arg:'M0'},{op:'OUT',arg:'M1'}],branches:[[{op:'LD|LDI|LDP|LDF|INV|MEP|MEF|LD=|OUT|INST|BLOCK|MOV|...',arg:'M0',name:'TONR',nin:2,nout:2,vals:['K1000','M1','M2','D0'],pins:['PT','R','Q','ET'],start_col:0,merge_col:1}]}]]}]}"),
+                        "{structs:[{name:'ST_X',members:[{name:'xRun',type:'BOOL',type_name:'',comment:''}]}], enums:[{name:'EN_X',members:[{name:'IDLE',value:'0'}]}], gvls:[{name:'GVL_Axis',vars:[{name:'xAxisEn',type:'BOOL',init:'OFF',retain:false,comment:''}]}], gvl:[{name:'xReady',type:'BOOL',init:'OFF',retain:false,comment:''}], fb_instances:[{name:'fbMotor1',type:'FB_LdStartStop',retain:false,comment:''}], fb_instances_mode:'replace|merge', soft_elems:[{addr:'M0',comment:'运行标志',name:''}], soft_elems_mode:'replace|merge', soft_elem_bits:[{bit:'D0.0',comment:'Bit0',word:'D0'}], soft_elem_bits_mode:'replace|merge', nodes:[{kind:'sbr|int|fb|fc|sbr_ld|int_ld|fb_ld|fc_ld|gvl',lang:'st|ld',name:'SBR_Dev00_Servo',interface:[{name:'IN_xEn',type:'BOOL',section:'input|output|inout|var',init:'',retain:false,comment:''}]}], bodies:[{file:'SBR_Dev00_Servo.ST',text:'...'}], ld_bodies:[{file:'SBR_LD_01.LD|FB_Ld.FB|FC_Ld.FC',networks:[{comment:'网络注释',items:[{op:'LD',arg:'M8000'},{op:'CALL_FB',fb:'FB_LdStartStop',inst:'fbMotor1',nin:2,nout:2,vals:['M0','M1','M2','M3'],pins:['IN_xStart','IN_xStop','OUT_xRun','OUT_ErrFault']}],branches:[[{op:'LD|LDI|LDP|LDF|INV|MEP|MEF|LD=|OUT|INST|BLOCK|CALL_FB|MOV|...',arg:'M0',name:'TONR',fb:'FB_X',inst:'fb1',nin:2,nout:2,vals:['K1000','M1','M2','D0'],pins:['PT','R','Q','ET'],start_col:0,merge_col:1}]}]]}]}"),
                     "dry", Obj("type", "boolean", "description", "true=只检查不写盘"),
                     "emit", Obj("type", "string", "description", "只输出到该目录不动工程；省略则直接写工程（需 AutoShop 已关闭）"),
                     "confirm", Obj("type", "boolean", "description", "必须 true；dry=true 时可省略"),
@@ -1730,7 +1731,9 @@ class AutoshopMcp
         public ushort NetNo, Span;
         public string Text;
         public bool IsBlock;
+        public bool IsFbCall;
         public string BlockName;
+        public string InstanceName;
         public ushort NIn, NOut;
         public List<string> BlockVals;
         public List<string> BlockPins;
@@ -1771,35 +1774,96 @@ class AutoshopMcp
         ushort span = 1;
         string text = "";
 
-        // CLDBlock (elem_type=14): {"op":"BLOCK","name":"TONR","nin":2,"nout":2,"vals":["K1000","M81","M82","D250"]}
+        // User FB call block in LD (elem_type=15, verified byte-exact against AutoShop V4.11.0.5):
+        // {"op":"CALL_FB","fb":"FB_TestCtrl","inst":"fbTest1","nin":1,"nout":1,"vals":["M0","M1"],"pins":["IN_xStart","OUT_xRun"]}
+        // Note: AutoShop's fixed enable pin is En (power rail on left, driven by preceding LD contact) and ENO (right).
+        string instName = S(Get(item, "inst")).Trim();
+        if (instName.Length == 0) instName = S(Get(item, "instance")).Trim();
+        bool isFbCallOp = (op == "CALL_FB" || op == "FB" || (rawType != null && Convert.ToUInt32(rawType) == 15) || instName.Length > 0);
+        if (isFbCallOp)
+        {
+            string fbName = S(Get(item, "fb")).Trim();
+            if (fbName.Length == 0) fbName = S(Get(item, "name")).Trim();
+            if (fbName.Length == 0) fbName = S(Get(item, "fb_type")).Trim();
+            if (fbName.Length == 0 && op != "CALL_FB" && op != "FB" && op != "BLOCK") fbName = opRaw;
+            if (fbName.Length == 0) throw new ArgumentException("LD CALL_FB needs 'fb' (FB type name, e.g. 'FB_TestCtrl')");
+            if (instName.Length == 0) throw new ArgumentException("LD CALL_FB '" + fbName + "' needs 'inst' (FB instance name, e.g. 'fbTest1')");
+            ushort nin = rawNin != null ? Convert.ToUInt16(rawNin) : (ushort)0;
+            ushort nout = rawNout != null ? Convert.ToUInt16(rawNout) : (ushort)0;
+            var vals = new List<string>();
+            if (valsObj != null) foreach (var v in valsObj) vals.Add(S(v).Trim());
+            if (vals.Count != nin + nout)
+                throw new ArgumentException("LD CALL_FB '" + fbName + "' expects " + (nin + nout) + " vals (nin+nout, excluding fixed En/ENO rail), got " + vals.Count);
+            var pins = new List<string>();
+            var pinsObj = L(Get(item, "pins"));
+            if (pinsObj != null && pinsObj.Count > 0)
+            {
+                if (pinsObj.Count != nin + nout)
+                    throw new ArgumentException("LD CALL_FB '" + fbName + "' expects " + (nin + nout) + " pins (nin+nout, excluding fixed En/ENO rail), got " + pinsObj.Count);
+                for (int pi = 0; pi < pinsObj.Count; pi++)
+                {
+                    string ps = S(pinsObj[pi]).Trim();
+                    string basePin = ps.Contains("|") ? ps.Substring(0, ps.IndexOf('|')).Trim() : ps;
+                    if (basePin.Equals("En", StringComparison.OrdinalIgnoreCase) || basePin.Equals("ENO", StringComparison.OrdinalIgnoreCase))
+                        throw new ArgumentException("AutoShop 梯形图调用 FB 时，使能接口固定为 En（右侧固定 ENO），由功能块左侧的触点能流直接驱动（如 {\"op\":\"LD\",\"arg\":\"M8000\"}），请不要把 '" + basePin + "' 放进 pins/vals 或计入 nin/nout！");
+                    string dirSuffix = (pi < nin) ? "|1|0" : "|1|1";
+                    pins.Add(ps.Contains("|") ? ps : (ps + dirSuffix));
+                }
+            }
+            else
+            {
+                for (int i = 0; i < nin; i++) pins.Add("IN" + (i + 1) + "|1|0");
+                for (int i = 0; i < nout; i++) pins.Add("OUT" + (i + 1) + "|1|1");
+            }
+            rec.Type = 15;
+            rec.Span = rawSpan != null ? Convert.ToUInt16(rawSpan) : (ushort)5;
+            rec.Text = "CALL_FB " + fbName + " " + instName + (vals.Count > 0 ? (" " + string.Join(" ", vals.ToArray())) : "");
+            rec.IsBlock = true;
+            rec.IsFbCall = true;
+            rec.BlockName = fbName;
+            rec.InstanceName = instName;
+            rec.NIn = nin;
+            rec.NOut = nout;
+            rec.BlockVals = vals;
+            rec.BlockPins = pins;
+            return rec;
+        }
+
+        // Built-in CLDBlock (elem_type=14): {"op":"BLOCK","name":"TONR","nin":2,"nout":2,"vals":["K1000","M81","M82","D250"]}
         // or shorthand {"op":"TONR","nin":2,"nout":2,"vals":[...]}
         if (op == "BLOCK" || (rawType != null && Convert.ToUInt32(rawType) == 14) || (valsObj != null && rawNin != null && rawNout != null))
         {
             string bname = S(Get(item, "name")).Trim();
             if (bname.Length == 0 && op != "BLOCK") bname = opRaw;
             if (bname.Length == 0) throw new ArgumentException("LD BLOCK needs 'name' (e.g. TONR, MC_Power)");
+            if (bname.StartsWith("FB_", StringComparison.OrdinalIgnoreCase))
+                throw new ArgumentException("在 LD 梯形图中调用自定义功能块 '" + bname + "' 请用 op='CALL_FB' 并传 fb='" + bname + "' 与 inst='<实例名>'（左侧触点驱动固定使能引脚 En），不要用内置 BLOCK！");
             ushort nin = rawNin != null ? Convert.ToUInt16(rawNin) : (ushort)0;
             ushort nout = rawNout != null ? Convert.ToUInt16(rawNout) : (ushort)0;
             var vals = new List<string>();
             if (valsObj != null) foreach (var v in valsObj) vals.Add(S(v).Trim());
             if (vals.Count != nin + nout)
-                throw new ArgumentException("LD BLOCK '" + bname + "' expects " + (nin + nout) + " vals (nin+nout), got " + vals.Count);
+                throw new ArgumentException("LD BLOCK '" + bname + "' expects " + (nin + nout) + " vals (nin+nout, excluding fixed En/ENO rail), got " + vals.Count);
             var pins = new List<string>();
             var pinsObj = L(Get(item, "pins"));
             if (pinsObj != null && pinsObj.Count > 0)
             {
                 if (pinsObj.Count != nin + nout)
-                    throw new ArgumentException("LD BLOCK '" + bname + "' expects " + (nin + nout) + " pins (nin+nout), got " + pinsObj.Count);
-                foreach (var p in pinsObj)
+                    throw new ArgumentException("LD BLOCK '" + bname + "' expects " + (nin + nout) + " pins (nin+nout, excluding fixed En/ENO rail), got " + pinsObj.Count);
+                for (int pi = 0; pi < pinsObj.Count; pi++)
                 {
-                    string ps = S(p).Trim();
-                    pins.Add(ps.Contains("|") ? ps : (ps + "|1|0"));
+                    string ps = S(pinsObj[pi]).Trim();
+                    string basePin = ps.Contains("|") ? ps.Substring(0, ps.IndexOf('|')).Trim() : ps;
+                    if (basePin.Equals("En", StringComparison.OrdinalIgnoreCase) || basePin.Equals("ENO", StringComparison.OrdinalIgnoreCase))
+                        throw new ArgumentException("AutoShop 梯形图功能块的使能引脚固定为 En（输出固定 ENO），由左侧触点能流直接驱动，请不要把 '" + basePin + "' 放进 pins/vals 或计入 nin/nout！");
+                    string dirSuffix = (pi < nin) ? "|1|0" : "|1|1";
+                    pins.Add(ps.Contains("|") ? ps : (ps + dirSuffix));
                 }
             }
             else
             {
                 for (int i = 0; i < nin; i++) pins.Add("IN" + (i + 1) + "|1|0");
-                for (int i = 0; i < nout; i++) pins.Add("OUT" + (i + 1) + "|1|0");
+                for (int i = 0; i < nout; i++) pins.Add("OUT" + (i + 1) + "|1|1");
             }
             rec.Type = 14;
             rec.Span = rawSpan != null ? Convert.ToUInt16(rawSpan) : (ushort)1;
@@ -1816,32 +1880,35 @@ class AutoshopMcp
         if (rawType != null)
         {
             etype = Convert.ToUInt32(rawType);
-            text = arg.Length > 0 ? arg : (etype == 9 || etype == 12 || etype == 13 ? "" : opRaw);
+            text = arg.Length > 0 ? arg : (etype == 4 || etype == 7 || etype == 8 || etype == 9 || etype == 12 || etype == 13 ? "" : opRaw);
             span = rawSpan != null ? Convert.ToUInt16(rawSpan) : (ushort)(etype == 5 ? Math.Max(2, text.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries).Length) : etype == 10 ? 2 : 1);
-            if (etype == 1) f28 = 1;
-            rec.Type = etype; rec.Text = text; rec.Span = span; rec.F28 = f28;
+            rec.Type = etype; rec.Text = text; rec.Span = span; rec.F28 = 0;
             return rec;
         }
 
         if (op == "LD" || op == "AND" || op == "OR" || op == "NO" || op == "CONTACT_ON")
         {
-            etype = 0; text = arg; span = 1;
+            etype = 0; text = arg; span = (ushort)(NameWidth(text) >= 14 ? 2 : 1);
         }
         else if (op == "LDI" || op == "ANDI" || op == "ORI" || op == "NC" || op == "CONTACT_OFF")
         {
-            etype = 1; text = arg; span = 1; f28 = 1;
+            etype = 1; text = arg; span = (ushort)(NameWidth(text) >= 14 ? 2 : 1);
         }
         else if (op == "LDP" || op == "ANDP" || op == "ORP" || op == "UP")
         {
-            etype = 2; text = arg; span = 1;
+            etype = 2; text = arg; span = (ushort)(NameWidth(text) >= 14 ? 2 : 1);
         }
         else if (op == "LDF" || op == "ANDF" || op == "ORF" || op == "DOWN")
         {
-            etype = 3; text = arg; span = 1;
+            etype = 3; text = arg; span = (ushort)(NameWidth(text) >= 14 ? 2 : 1);
         }
         else if (op == "OUT" || op == "COIL")
         {
-            etype = 6; text = arg; span = 1;
+            etype = 6; text = arg; span = (ushort)(NameWidth(text) >= 14 ? 2 : 1);
+        }
+        else if (op == "HLINE" || op == "LINE" || op == "WIRE")
+        {
+            etype = 7; text = ""; span = 1;
         }
         else if (op == "INV")
         {
@@ -1892,7 +1959,7 @@ class AutoshopMcp
             throw new ArgumentException("LD item needs 'op' (LD|LDI|LDP|LDF|INV|MEP|MEF|CMP|OUT|INST|BLOCK|<cmd>)");
         }
         if (rawSpan != null) span = Convert.ToUInt16(rawSpan);
-        if (text.Length == 0 && etype != 9 && etype != 12 && etype != 13)
+        if (text.Length == 0 && etype != 4 && etype != 7 && etype != 8 && etype != 9 && etype != 12 && etype != 13)
             throw new ArgumentException("LD item '" + op + "' needs non-empty 'arg'");
         rec.Type = etype; rec.Text = text; rec.Span = span; rec.F28 = f28;
         return rec;
@@ -1954,6 +2021,7 @@ class AutoshopMcp
             var colConnIn = new List<uint>();  // connector entering item i
             var colConnOut = new List<uint>(); // connector leaving item i
             var itemCols = new List<uint>();   // actual grid column of item i
+            var mainElems = new List<LdElemRec>(); // main trunk element refs (for setting F28 vertical-line flag)
             uint curIn = 0;
             uint curCol = 0;
             uint maxRowAdvance = (uint)(2 * branches.Count);
@@ -1967,6 +2035,7 @@ class AutoshopMcp
                 el.ConnStart = curIn;
                 el.ConnEnd = curOut;
                 elems.Add(el);
+                mainElems.Add(el);
                 getConn(curIn).Heads.Add(el.Id);
                 getConn(curOut).Tails.Add(el.Id);
                 colConnIn.Add(curIn);
@@ -1994,15 +2063,17 @@ class AutoshopMcp
                     throw new ArgumentException("LD parallel start_col out of range: " + startIdx);
                 uint bIn = colConnIn[startIdx];
                 uint bCol = itemCols[startIdx];
+                bool hasMerge = (mergeIdx >= 0 && mergeIdx < colConnIn.Count);
+                uint targetMergeCol = hasMerge ? itemCols[mergeIdx] : 0;
+                // F28=1 tells AutoShop to draw the downward vertical line on the left edge of the trunk element
+                if (startIdx > 0 && startIdx < mainElems.Count) mainElems[startIdx].F28 = 1;
+                if (hasMerge && mergeIdx > 0 && mergeIdx < mainElems.Count) mainElems[mergeIdx].F28 = 1;
                 for (int k = 0; k < bItems.Count; k++)
                 {
                     var el = ResolveLdItem(D(bItems[k]));
                     bool isLast = (k == bItems.Count - 1);
-                    uint bOut;
-                    if (isLast && mergeIdx >= 0 && mergeIdx < colConnIn.Count && !el.IsBlock)
-                        bOut = colConnIn[mergeIdx];
-                    else
-                        bOut = nextConn++;
+                    bool exactMerge = isLast && hasMerge && !el.IsBlock && (bCol + el.Span == targetMergeCol);
+                    uint bOut = exactMerge ? colConnIn[mergeIdx] : nextConn++;
                     el.Col = bCol;
                     el.Row = brow;
                     el.NetNo = 0;
@@ -2017,6 +2088,25 @@ class AutoshopMcp
                     {
                         uint bh = (uint)(2 * b) + (uint)Math.Max(6, 2 * Math.Max((int)el.NIn + 1, (int)el.NOut + 1) + 2);
                         if (bh > maxRowAdvance) maxRowAdvance = bh;
+                    }
+                }
+                // Auto-bridge horizontal gap with HLINE elements so right edge aligns with merge_col
+                if (hasMerge && bCol < targetMergeCol)
+                {
+                    while (bCol < targetMergeCol)
+                    {
+                        bool isFinalBridge = (bCol + 1 == targetMergeCol);
+                        uint hOut = isFinalBridge ? colConnIn[mergeIdx] : nextConn++;
+                        var hl = new LdElemRec
+                        {
+                            Type = 7, Col = bCol, Row = brow, NetNo = 0,
+                            ConnStart = bIn, ConnEnd = hOut, Span = 1, Text = "", F28 = 0
+                        };
+                        elems.Add(hl);
+                        getConn(bIn).Heads.Add(hl.Id);
+                        getConn(hOut).Tails.Add(hl.Id);
+                        bIn = hOut;
+                        bCol += 1;
                     }
                 }
             }
@@ -2043,11 +2133,24 @@ class AutoshopMcp
             PutLE(ms, e.Span, 2);
             EscM(ms, Eb(e.Text));
             PutLE(ms, e.Type, 4);
-            PutLE(ms, e.Type == 11 ? 1 : 2, 4);
+            PutLE(ms, e.Type == 11 ? 1 : (e.IsFbCall ? 4 : 2), 4);
             PutLE(ms, -1, 4);
             PutLE(ms, 0, 4);
-            PutLE(ms, 9999, 4);
-            if (e.IsBlock)
+            PutLE(ms, e.IsFbCall ? 15 : 9999, 4);
+            if (e.IsFbCall)
+            {
+                EscM(ms, Eb("0.01"));
+                EscM(ms, Eb("???"));
+                EscM(ms, Eb(e.InstanceName));
+                PutLE(ms, e.NIn, 2);
+                PutLE(ms, e.NOut, 2);
+                int pCount = 1 + e.BlockVals.Count + (e.BlockPins != null ? e.BlockPins.Count : 0);
+                PutLE(ms, pCount, 2);
+                EscM(ms, Eb(e.BlockName));
+                foreach (var v in e.BlockVals) EscM(ms, Eb(v));
+                if (e.BlockPins != null) foreach (var pn in e.BlockPins) EscM(ms, Eb(pn));
+            }
+            else if (e.IsBlock)
             {
                 EscM(ms, Eb("0.02"));
                 EscM(ms, Eb(e.BlockName));
@@ -2126,6 +2229,24 @@ class AutoshopMcp
                     if (k > 0) rec.BlockVals.Add(ps);
                 }
             }
+            else if (etype == 15)
+            {
+                rec.IsBlock = true;
+                rec.IsFbCall = true;
+                ReadEscUtf8(b, ref p); // version "0.01"
+                ReadEscUtf8(b, ref p); // placeholder "???"
+                rec.InstanceName = ReadEscUtf8(b, ref p);
+                rec.NIn = BitConverter.ToUInt16(b, p); p += 2;
+                rec.NOut = BitConverter.ToUInt16(b, p); p += 2;
+                int pcnt = BitConverter.ToUInt16(b, p); p += 2;
+                rec.BlockVals = new List<string>();
+                for (int k = 0; k < pcnt; k++)
+                {
+                    string ps = ReadEscUtf8(b, ref p);
+                    if (k == 0) rec.BlockName = ps;
+                    else rec.BlockVals.Add(ps);
+                }
+            }
             elems.Add(rec);
         }
         uint connCnt = BitConverter.ToUInt32(b, p); p += 4;
@@ -2152,10 +2273,12 @@ class AutoshopMcp
                 continue;
             }
             string tn = e.Type == 0 ? "NO" : e.Type == 1 ? "NC" : e.Type == 2 ? "UP" : e.Type == 3 ? "DOWN"
-                : e.Type == 5 ? "INST" : e.Type == 6 ? "OUT" : e.Type == 9 ? "INV" : e.Type == 10 ? "CMP"
-                : e.Type == 12 ? "MEP" : e.Type == 13 ? "MEF" : e.Type == 14 ? "BLOCK"
+                : e.Type == 4 ? "T4" : e.Type == 5 ? "INST" : e.Type == 6 ? "OUT" : e.Type == 7 ? "HLINE"
+                : e.Type == 8 ? "SPACE" : e.Type == 9 ? "INV" : e.Type == 10 ? "CMP"
+                : e.Type == 12 ? "MEP" : e.Type == 13 ? "MEF" : e.Type == 14 ? "BLOCK" : e.Type == 15 ? "CALL_FB"
                 : e.Type == 18 ? "ILD" : e.Type == 19 ? "ILDI" : e.Type == 22 ? "IOUT" : ("T" + e.Type);
-            string extra = e.IsBlock ? (" (in=" + e.NIn + ",out=" + e.NOut + ")") : "";
+            string extra = e.IsFbCall ? (" (fb=" + e.BlockName + ",inst=" + e.InstanceName + ",En<-c" + e.ConnStart + ",in=" + e.NIn + ",out=" + e.NOut + ")")
+                : e.IsBlock ? (" (in=" + e.NIn + ",out=" + e.NOut + ")") : "";
             Console.WriteLine("  (r=" + e.Row + ",c=" + e.Col + ",id=" + e.Id + ") " + tn + " '" + e.Text + "'" + extra + " [span=" + e.Span + ", c" + e.ConnStart + "->c" + e.ConnEnd + "]");
         }
         Console.WriteLine("--- connectors ---");
@@ -2611,6 +2734,8 @@ class AutoshopMcp
             }
             string vn = S(Get(v, "name")).Trim();
             if (vn.Length == 0) throw new ArgumentException("interface var needs a name");
+            if (ext == ".FB" && (vn.Equals("En", StringComparison.OrdinalIgnoreCase) || vn.Equals("ENO", StringComparison.OrdinalIgnoreCase)))
+                throw new ArgumentException("AutoShop 功能块在梯形图中已固定自带使能接口 En（与 ENO），不要在 FB interface 中声明名为 '" + vn + "' 的变量！");
             CheckName(vn, "接口变量");
             CheckArrayDims(t, "接口变量 " + vn);
             byte[] b = U8.GetBytes(vn);
@@ -2852,6 +2977,7 @@ class AutoshopMcp
         Docs["04-格式与类型码速查.md"] = Path.Combine(Root, "docs", "04-格式与类型码速查.md");
         Docs["05-数据类型矩阵.md"] = Path.Combine(Root, "docs", "05-数据类型矩阵.md");
         Docs["06-能力总表.md"] = Path.Combine(Root, "docs", "06-能力总表.md");
+        Docs["08-梯形图指令调用速查.md"] = Path.Combine(Root, "docs", "08-梯形图指令调用速查.md");
         Docs["STRUCTURE.md"] = Path.Combine(Root, "STRUCTURE.md");
 
         if (args.Length > 0)

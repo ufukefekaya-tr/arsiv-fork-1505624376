@@ -44,10 +44,11 @@ description: >
 | 建 ST/LD 子程序、中断、FB、FC | `autoshop_closedgen` (`nodes`) | `kind`: `sbr`/`int`/`fb`/`fc`/`sbr_ld`/`int_ld`/`fb_ld`/`fc_ld`；省略 `clone_from` 自动用骨架；SBR/INT 必须带 `SBR_`/`INT_` 前缀 |
 | 写结构体 / 枚举 / 变量表（单表或多表） / FB 实例 | `autoshop_closedgen` (`structs`/`enums`/`gvls`/`gvl`/`fb_instances`) | `gvls` 支持关态直接新建/覆盖多张中英文 `.gvt`（如 `GVL_Axis`、`HMI_报警`）；每张表首行必为基本类型；枚举自动写头版本 `5.03` |
 | 写软元件表 / 位注释表 | `autoshop_closedgen` (`soft_elems`/`soft_elem_bits`) | 写 `VarList.gdt` / `ElemBitComm.gdtx`，支持 `replace` / `merge` |
-| 写 ST / LD 程序正文 | `autoshop_closedgen` (`bodies`/`ld_bodies`) | `ld_bodies` 支持 `.LD`/`.FB`/`.FC`，单支路可写 `items`，并联用 `branches`，多引脚块用 `BLOCK` |
+| 写 ST / LD 程序正文 | `autoshop_closedgen` (`bodies`/`ld_bodies`) | `ld_bodies` 支持 `.LD`/`.FB`/`.FC`，单支路可写 `items`，并联用 `branches`，内置块用 `BLOCK`，**LD 调用自定义 FB 用 `CALL_FB`（传 `fb`+`inst`，左侧触点驱动固定使能引脚 `En`，不要把 `En`/`ENO` 放进 `vals`/`pins`）** |
 | 离线回读核验 | `autoshop_readbody` | 支持 `.ST`/`.FB`/`.FC`/`.LD`/`.gdt`/`.gdtx`/`.fbi`，开态关态均可 |
 | 打开并编译 | `autoshop_compile` | 先问用户，再传 `projectDir`、`confirm=true`、`user_approved=true` |
 | 保存并关闭工程 | `autoshop_close` | 强制先存后关（G3） |
+| 查梯形图指令与引脚写法（11 大类） | `autoshop_doc`（`name="08-梯形图指令调用速查.md"`） | 写 LD 块前必查：含逻辑/运算/浮点/字符串/时钟/定时器（`PT`/`ET` 必 `DINT`）/串口/以太网/OPCUA/MC 轴控/`CALL_FB` |
 | 查数据类型 / 字节格式 / LiteST 语法 | `autoshop_formats` | 拼接 `docs/04` + `docs/05` |
 | 查铁律 / 雷点 / 脚本清单 | `autoshop_rules` / `autoshop_pitfalls` / `autoshop_scripts` | 只读 |
 | 查命名规范 | 先查工程内 `NamingConvention.md`，再看 `docs/07-命名规范.md` | 报警 `Err`、数组用原类型前缀、`SBR_`/`INT_` 必带 |
